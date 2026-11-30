@@ -160,10 +160,10 @@ services:
     hostname: spark-worker
     restart: unless-stopped
     command: ["worker"]
-    mem_limit: ${SPARK_WORKER_MEM_LIMIT:-2g}
+    mem_limit: ${SPARK_WORKER_MEM_LIMIT:-3g}
     environment:
       SPARK_DAEMON_MEMORY: 256m
-      SPARK_WORKER_MEMORY: ${SPARK_WORKER_MEMORY:-1536m}   # RAM offerte aux exécuteurs
+      SPARK_WORKER_MEMORY: ${SPARK_WORKER_MEMORY:-2g}   # heap des exécuteurs (bronze 512m + silver 1g + 512m libre) ; le reste du conteneur = hors heap + Python
       SPARK_WORKER_CORES: ${SPARK_WORKER_CORES:-4}
       PSEUDO_HMAC_KEY: ${PSEUDO_HMAC_KEY:?définir PSEUDO_HMAC_KEY dans .env}
     ports:
