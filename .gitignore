@@ -1,0 +1,18 @@
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Secrets
+.env
+
+# Données générées localement (le lakehouse vit dans un volume Docker)
+data/*
+!data/sample/
+data/sample/*.tmp
+state/
+metastore_db/
+derby.log
+spark-warehouse/
+gx/uncommitted/
