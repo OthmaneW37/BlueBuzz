@@ -1,9 +1,32 @@
+# =============================================================================
+# BlueBuzz : stack Docker (Kappa + médaillon Delta Lake)
+#
+# Organisation par volet ; chaque section ajoute ses services sans toucher aux
+# autres. Conventions communes :
+#   - réseau  : bluebuzz        (tous les services)
+#   - volumes : kafka-data, lakehouse (/lakehouse dans les conteneurs Spark), producer-state
+#   - mémoire : chaque service a une limite `mem_limit` paramétrable via .env
+# Démarrage volet 1 :  docker compose up -d kafka kafka-ui producer
+# =============================================================================
+
+x-common: &common
+  networks: [bluebuzz]
+  env_file:
+    - path: .env
+      required: false
+
 services:
+  # ---------------------------------------------------------------------------
+  # VOLET 1 : Ingestion (Othmane)
+  # ---------------------------------------------------------------------------
   kafka:
+    <<: *common
     image: apache/kafka:3.8.0
     container_name: kafka
+    restart: unless-stopped
+    mem_limit: ${KAFKA_MEM_LIMIT:-1g}
     ports:
-      - "9092:9092"
+      - "9092:9092"            # listener hôte  : localhost:9092
     environment:
       KAFKA_NODE_ID: 1
       KAFKA_PROCESS_ROLES: broker,controller
@@ -14,20 +37,76 @@ services:
       KAFKA_INTER_BROKER_LISTENER_NAME: INTERNAL
       KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:9093
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
       KAFKA_NUM_PARTITIONS: 3
-      KAFKA_LOG_RETENTION_HOURS: 168   # 7 jours = fenetre de rejeu Kappa
+      KAFKA_LOG_RETENTION_HOURS: 168   # 7 jours = fenêtre de rejeu Kappa
+      # Sans cette ligne, l'image écrit dans /tmp/kafka-logs (hors volume) :
+      # les messages étaient perdus à chaque recréation du conteneur.
+      KAFKA_LOG_DIRS: /var/lib/kafka/data
+      KAFKA_HEAP_OPTS: ${KAFKA_HEAP_OPTS:--Xms512m -Xmx512m}
     volumes:
       - kafka-data:/var/lib/kafka/data
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-broker-api-versions.sh --bootstrap-server localhost:9092 >/dev/null 2>&1"]
+      interval: 15s
+      timeout: 10s
+      retries: 10
+      start_period: 20s
 
   kafka-ui:
-    image: provectuslabs/kafka-ui:latest
+    <<: *common
+    image: provectuslabs/kafka-ui:v0.7.2   # = ancien :latest (image du 10/04/2024)
+    restart: unless-stopped
+    mem_limit: ${KAFKA_UI_MEM_LIMIT:-384m}
     ports:
       - "8080:8080"
     environment:
       KAFKA_CLUSTERS_0_NAME: local
       KAFKA_CLUSTERS_0_BOOTSTRAPSERVERS: kafka:29092
-    depends_on: [kafka]
+      JAVA_OPTS: -Xmx256m
+    depends_on:
+      kafka: { condition: service_healthy }
+
+  producer:
+    <<: *common
+    build:
+      context: .
+      dockerfile: ingestion/Dockerfile
+    image: bluebuzz/producer:1.0.0
+    container_name: producer
+    restart: unless-stopped
+    mem_limit: ${PRODUCER_MEM_LIMIT:-256m}
+    stop_grace_period: 40s                  # laisse le temps au flush Kafka
+    ports:
+      - "${PRODUCER_METRICS_PORT:-9108}:9108"   # /metrics (Prometheus = volet 3)
+    environment:
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      CURSOR_FILE: /state/cursor.json
+      METRICS_PORT: 9108
+    volumes:
+      - producer-state:/state
+    depends_on:
+      kafka: { condition: service_healthy }
+
+  # ---------------------------------------------------------------------------
+  # VOLET 1 : Spark + lakehouse Delta (Othmane), ajouté à l'étape 3
+  # ---------------------------------------------------------------------------
+
+  # ---------------------------------------------------------------------------
+  # VOLET 2 : Gold, ML, MLflow (Ramzi) : ajouter les services ici
+  # ---------------------------------------------------------------------------
+
+  # ---------------------------------------------------------------------------
+  # VOLET 3 : Airflow, Superset, Prometheus, Grafana, OpenMetadata (Siham)
+  #           ajouter les services ici (utiliser `profiles:` pour limiter la RAM)
+  # ---------------------------------------------------------------------------
+
+networks:
+  bluebuzz:
+    name: bluebuzz
 
 volumes:
   kafka-data:
+  producer-state:
