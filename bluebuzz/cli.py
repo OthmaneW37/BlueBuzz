@@ -1,0 +1,44 @@
+"""Point d'entrée unique des jobs Spark du volet 1 (appelé par bin/job).
+
+    bin/job bronze              [--trigger "30 seconds"] [--available-now]   Kafka -> bronze.events
+    bin/job silver              [--version v1] [--available-now]              Bronze -> silver.* (+ GX, quarantaine)
+    bin/job propagate-deletes   [--version v1]                                silver.deletes -> retrait Silver
+    bin/job validate-silver     [--version v1] [--date YYYY-MM-DD]            validation GX batch + Data Docs
+    bin/job optimize            [--version v1] [--tables …]                   OPTIMIZE / Z-ORDER
+    bin/job replay              --version v2 --from <earliest|ISO>            rejeu Kafka (Kappa)
+    bin/job compare             --a v1 --b v2                                 comparaison de deux logiques
+    bin/job smoke | smoke-read                                                tests de fumée de l'installation
+"""
+from __future__ import annotations
+
+import argparse
+import importlib
+import sys
+
+sys.path.insert(0, "/app")
+
+COMMANDS = {
+    "bronze": ("bluebuzz.bronze", "main"),
+    "silver": ("bluebuzz.silver.job", "main"),
+    "propagate-deletes": ("bluebuzz.deletes", "main"),
+    "validate-silver": ("bluebuzz.quality.validate_silver", "main"),
+    "optimize": ("bluebuzz.maintenance", "main"),
+    "replay": ("bluebuzz.replay", "main"),
+    "compare": ("bluebuzz.compare", "main"),
+    "smoke": ("bluebuzz.smoke", "main_write"),
+    "smoke-read": ("bluebuzz.smoke", "main_read"),
+}
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(prog="bin/job", description=__doc__,
+                                 formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("command", choices=sorted(COMMANDS))
+    ap.add_argument("args", nargs=argparse.REMAINDER)
+    ns = ap.parse_args()
+    module, func = COMMANDS[ns.command]
+    getattr(importlib.import_module(module), func)(ns.args)
+
+
+if __name__ == "__main__":
+    main()

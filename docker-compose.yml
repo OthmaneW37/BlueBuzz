@@ -9,11 +9,11 @@
 # Démarrage volet 1 :  docker compose up -d kafka kafka-ui producer
 # =============================================================================
 
+# Les valeurs viennent de .env par interpolation ${VAR} : chaque service ne reçoit
+# QUE les variables dont il a besoin (pas d'env_file global : la clé HMAC et le mot
+# de passe du metastore ne doivent pas se retrouver dans Kafka, kafka-ui…).
 x-common: &common
   networks: [bluebuzz]
-  env_file:
-    - path: .env
-      required: false
 
 services:
   # ---------------------------------------------------------------------------
@@ -85,14 +85,93 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       CURSOR_FILE: /state/cursor.json
       METRICS_PORT: 9108
+      JETSTREAM_URL: ${JETSTREAM_URL:-wss://jetstream2.us-east.bsky.network/subscribe}
+      JETSTREAM_COLLECTIONS: ${JETSTREAM_COLLECTIONS:-app.bsky.feed.post,app.bsky.feed.like,app.bsky.feed.repost,app.bsky.graph.follow}
+      LANG_FILTER: ${LANG_FILTER:-}
+      CURSOR_REWIND_S: ${CURSOR_REWIND_S:-1}
+      SOURCE_NAME: ${SOURCE_NAME:-jetstream2.us-east}
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
     volumes:
       - producer-state:/state
     depends_on:
       kafka: { condition: service_healthy }
 
   # ---------------------------------------------------------------------------
-  # VOLET 1 : Spark + lakehouse Delta (Othmane), ajouté à l'étape 3
+  # VOLET 1 : Spark + lakehouse Delta (Othmane)
+  #   Spark 3.5.10 standalone (1 master + 1 worker), Delta 3.3.3, Kafka connector
+  #   Les drivers des jobs tournent dans spark-master (mode client) :
+  #     docker compose exec spark-master bin/job <bronze|silver|…>
+  #   Catalogue persistant : metastore Hive (client Spark) sur Postgres metastore-db
   # ---------------------------------------------------------------------------
+  metastore-db:
+    <<: *common
+    image: postgres:18.6-alpine
+    container_name: metastore-db
+    restart: unless-stopped
+    mem_limit: ${METASTORE_DB_MEM_LIMIT:-256m}
+    environment:
+      POSTGRES_DB: metastore
+      POSTGRES_USER: hive
+      POSTGRES_PASSWORD: ${METASTORE_DB_PASSWORD:?définir METASTORE_DB_PASSWORD dans .env}
+    volumes:
+      - metastore-data:/var/lib/postgresql
+      # schéma Hive 2.3.0 officiel, appliqué à la 1re initialisation du volume
+      - ./spark/metastore:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U hive -d metastore"]   # TCP : pas prêt pendant l init
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  spark-master:
+    <<: *common
+    build:
+      context: .
+      dockerfile: spark/Dockerfile
+    image: bluebuzz/spark:3.5.10-delta3.3.3
+    container_name: spark-master
+    hostname: spark-master
+    restart: unless-stopped
+    command: ["master"]
+    # Contient le master ET les drivers des jobs (bronze, silver…) : prévoir la RAM
+    mem_limit: ${SPARK_MASTER_MEM_LIMIT:-2560m}
+    environment:
+      SPARK_DAEMON_MEMORY: 512m
+      SPARK_MASTER_URL: spark://spark-master:7077
+      SPARK_DRIVER_MEMORY: ${SPARK_DRIVER_MEMORY:-768m}
+      SPARK_EXECUTOR_MEMORY: ${SPARK_EXECUTOR_MEMORY:-1g}
+      PSEUDO_HMAC_KEY: ${PSEUDO_HMAC_KEY:?définir PSEUDO_HMAC_KEY dans .env}
+      METASTORE_DB_PASSWORD: ${METASTORE_DB_PASSWORD:?définir METASTORE_DB_PASSWORD dans .env}
+      KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+    ports:
+      - "8081:8081"   # UI master
+      - "4040-4042:4040-4042"   # UI des applications (drivers)
+    volumes:
+      - lakehouse:/lakehouse
+      - ./:/app       # code du dépôt (jobs PySpark, conf qualité…)
+    depends_on:
+      metastore-db: { condition: service_healthy }
+      kafka: { condition: service_healthy }
+
+  spark-worker:
+    <<: *common
+    image: bluebuzz/spark:3.5.10-delta3.3.3
+    container_name: spark-worker
+    hostname: spark-worker
+    restart: unless-stopped
+    command: ["worker"]
+    mem_limit: ${SPARK_WORKER_MEM_LIMIT:-2g}
+    environment:
+      SPARK_DAEMON_MEMORY: 256m
+      SPARK_WORKER_MEMORY: ${SPARK_WORKER_MEMORY:-1536m}   # RAM offerte aux exécuteurs
+      SPARK_WORKER_CORES: ${SPARK_WORKER_CORES:-4}
+      PSEUDO_HMAC_KEY: ${PSEUDO_HMAC_KEY:?définir PSEUDO_HMAC_KEY dans .env}
+    ports:
+      - "8082:8082"   # UI worker
+    volumes:
+      - lakehouse:/lakehouse
+      - ./:/app
+    depends_on: [spark-master]
 
   # ---------------------------------------------------------------------------
   # VOLET 2 : Gold, ML, MLflow (Ramzi) : ajouter les services ici
@@ -110,3 +189,6 @@ networks:
 volumes:
   kafka-data:
   producer-state:
+  lakehouse:          # /lakehouse/{bronze,silver,quarantine,checkpoints,…} ; volet 2 : gold/
+    name: bluebuzz_lakehouse
+  metastore-data:

@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+# Lance un job BlueBuzz avec spark-submit (à exécuter DANS le conteneur spark-master).
+#   docker compose exec spark-master bin/job <commande> [options]
+#   SPARK_MODE=local docker compose exec spark-master bin/job …   # local[*] (dev)
+# Commandes : voir `bin/job --help` (bluebuzz/cli.py).
+set -euo pipefail
+MODE="${SPARK_MODE:-standalone}"
+if [ "$MODE" = "local" ]; then
+  MASTER="local[${LOCAL_CORES:-*}]"
+else
+  MASTER="${SPARK_MASTER_URL:-spark://spark-master:7077}"
+fi
+exec /opt/spark/bin/spark-submit \
+  --master "$MASTER" \
+  --driver-memory "${SPARK_DRIVER_MEMORY:-768m}" \
+  --executor-memory "${SPARK_EXECUTOR_MEMORY:-1g}" \
+  --conf spark.executorEnv.PYTHONPATH=/app \
+  --conf spark.cores.max="${SPARK_CORES_MAX:-2}" \
+  /app/bluebuzz/cli.py "$@"

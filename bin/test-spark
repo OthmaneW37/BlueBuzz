@@ -1,0 +1,6 @@
+#!/usr/bin/env bash
+# Tests Spark (Delta, GX, Silver) : à lancer DANS le conteneur spark-master.
+#   docker compose exec spark-master bin/test-spark [-k motif]
+set -euo pipefail
+cd /app
+exec python3 -m pytest -p no:cacheprovider tests/spark "$@"
