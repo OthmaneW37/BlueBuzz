@@ -54,6 +54,24 @@ def snapshot(url: str) -> dict:
     return {"t": time.time(), "metrics": scrape(url), "disk": kafka_disk_bytes()}
 
 
+def accumulate(snaps: list) -> tuple[dict, dict]:
+    """Cumule les deltas entre relevés successifs ; tolère un redémarrage du producteur
+    (compteur Prometheus remis à zéro : delta = nouvelle valeur) ou de Kafka."""
+    tot = {"events": {}, "bytes": {}}
+    disk: dict = {}
+    for prev, cur in zip(snaps, snaps[1:]):
+        for kind in ("events", "bytes"):
+            for t, v in cur["metrics"][kind].items():
+                p = prev["metrics"][kind].get(t, 0)
+                tot[kind][t] = tot[kind].get(t, 0) + (v - p if v >= p else v)
+        for t, v in cur["disk"].items():
+            p = prev["disk"].get(t, 0)
+            disk[t] = disk.get(t, 0) + max(0, v - p)
+    a = {"t": snaps[0]["t"], "metrics": {"events": {}, "bytes": {}}, "disk": {}}
+    b = {"t": snaps[-1]["t"], "metrics": tot, "disk": disk}
+    return a, b
+
+
 def report(a: dict, b: dict) -> dict:
     dt = b["t"] - a["t"]
     rows = {}
@@ -98,16 +116,24 @@ def main() -> None:
     ap.add_argument("--hours", type=float, default=1.0)
     ap.add_argument("--metrics-url", default="http://localhost:9108/metrics")
     ap.add_argument("--out", default="docs/volet1/mesures")
+    ap.add_argument("--every-s", type=int, default=300, help="intervalle entre relevés")
     args = ap.parse_args()
-    a = snapshot(args.metrics_url)
+    snaps = [snapshot(args.metrics_url)]
+    end = snaps[0]["t"] + args.hours * 3600
     print(f"relevé initial, mesure pendant {args.hours} h…", flush=True)
-    time.sleep(args.hours * 3600)
-    b = snapshot(args.metrics_url)
+    while time.time() < end:
+        time.sleep(min(args.every_s, max(1, end - time.time())))
+        try:
+            snaps.append(snapshot(args.metrics_url))
+        except Exception as e:  # producteur/Kafka indisponible : relevé suivant
+            print(f"relevé ignoré : {e!r}", flush=True)
+    a, b = accumulate(snaps)
     r = report(a, b)
+    r["snapshots"] = len(snaps)
     os.makedirs(args.out, exist_ok=True)
     stamp = datetime.fromtimestamp(a["t"], timezone.utc).strftime("%Y%m%dT%H%M")
     with open(f"{args.out}/volumetrie_{stamp}.json", "w", encoding="utf-8") as f:
-        json.dump({"raw": [a, b], "report": r}, f, indent=2)
+        json.dump({"snapshots": snaps, "report": r}, f, indent=2)
     md = to_markdown(r)
     with open(f"{args.out}/volumetrie_{stamp}.md", "w", encoding="utf-8") as f:
         f.write(md)

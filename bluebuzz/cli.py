@@ -1,6 +1,7 @@
 """Point d'entrée unique des jobs Spark du volet 1 (appelé par bin/job).
 
     bin/job bronze              [--trigger "30 seconds"] [--available-now]   Kafka -> bronze.events
+    bin/job bronze-check                                                      Bronze vs Kafka : ni perte ni doublon
     bin/job silver              [--version v1] [--available-now]              Bronze -> silver.* (+ GX, quarantaine)
     bin/job propagate-deletes   [--version v1]                                silver.deletes -> retrait Silver
     bin/job validate-silver     [--version v1] [--date YYYY-MM-DD]            validation GX batch + Data Docs
@@ -19,6 +20,7 @@ sys.path.insert(0, "/app")
 
 COMMANDS = {
     "bronze": ("bluebuzz.bronze", "main"),
+    "bronze-check": ("bluebuzz.bronze", "check"),
     "silver": ("bluebuzz.silver.job", "main"),
     "propagate-deletes": ("bluebuzz.deletes", "main"),
     "validate-silver": ("bluebuzz.quality.validate_silver", "main"),

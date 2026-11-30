@@ -1,0 +1,27 @@
+#!/usr/bin/env bash
+# Démarre / arrête / affiche les jobs de streaming du volet 1 (dans spark-master).
+#   docker compose exec spark-master bin/stream start bronze|silver [options du job]
+#   docker compose exec spark-master bin/stream stop  bronze|silver
+#   docker compose exec spark-master bin/stream status
+# Logs : /lakehouse/logs/<job>.log
+set -euo pipefail
+LOGS=/lakehouse/logs; mkdir -p "$LOGS"
+cmd="${1:-status}"; job="${2:-}"; shift $(( $# >= 2 ? 2 : $# )) || true
+pid_of() { pgrep -f "bluebuzz/cli.py $1( |$)" | head -1 || true; }
+case "$cmd" in
+  start)
+    [ -n "$(pid_of "$job")" ] && { echo "$job tourne déjà (pid $(pid_of "$job"))"; exit 0; }
+    case "$job" in
+      bronze) export SPARK_EXECUTOR_MEMORY="${BRONZE_EXECUTOR_MEMORY:-512m}" SPARK_DRIVER_MEMORY="${BRONZE_DRIVER_MEMORY:-512m}" SPARK_CORES_MAX="${BRONZE_CORES:-1}" ;;
+      silver) export SPARK_EXECUTOR_MEMORY="${SILVER_EXECUTOR_MEMORY:-1g}" SPARK_DRIVER_MEMORY="${SILVER_DRIVER_MEMORY:-768m}" SPARK_CORES_MAX="${SILVER_CORES:-2}" ;;
+      *) echo "job inconnu : $job"; exit 2 ;;
+    esac
+    nohup /app/bin/job "$job" "$@" >> "$LOGS/$job.log" 2>&1 &
+    echo "$job démarré (pid $!), logs : $LOGS/$job.log" ;;
+  stop)
+    p="$(pid_of "$job")"; [ -z "$p" ] && { echo "$job ne tourne pas"; exit 0; }
+    kill -TERM "$p"; echo "$job arrêté (pid $p)" ;;
+  status)
+    for j in bronze silver; do p="$(pid_of "$j")"; echo "$j : ${p:+en cours (pid $p)}${p:-arrêté}"; done ;;
+  *) echo "usage : bin/stream start|stop|status [bronze|silver]"; exit 2 ;;
+esac
