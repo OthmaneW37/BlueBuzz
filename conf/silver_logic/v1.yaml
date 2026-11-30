@@ -1,0 +1,21 @@
+# Logique Silver v1 (version de référence, tables silver.*)
+version: v1
+target_db: silver            # silver.posts, silver.likes, …
+quarantine_db: quarantine    # quarantine.posts, …
+quality_db: quality          # quality.rejections, quality.gx_results
+storage_prefix: ""           # dossiers /lakehouse/silver, /lakehouse/quarantine
+dedup_watermark: 15 minutes  # dropDuplicatesWithinWatermark (doublons Jetstream de reconnexion)
+
+rules:
+  created_at:
+    min_date: "2023-01-01"         # avant le lancement public de Bluesky : aberrant
+    max_future_seconds: 600        # createdAt > event_ts + 10 min : horloge client fausse
+    max_past_seconds: null         # pas de borne relative vers le passé (imports antidatés tolérés)
+  langs:
+    regex: "^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$"   # BCP-47 simplifié
+    max_count: 3                   # lexique app.bsky.feed.post : langs maxLength 3
+  text:
+    max_graphemes_hint: 300        # info seulement (Bluesky : 300 graphèmes) ; pas de rejet
+
+filters:
+  post_langs: null           # null = toutes les langues

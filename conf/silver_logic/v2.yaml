@@ -1,0 +1,26 @@
+# Logique Silver v2 : exemple de changement de logique pour la démo Kappa (rejeu Kafka)
+# Différences avec v1 :
+#   1. règle de qualité plus stricte : createdAt doit être à moins de 24 h de event_ts
+#      (rejette les posts/likes antidatés, p. ex. imports d'archives)
+#   2. filtrage par langue : on ne garde que les posts en anglais, français, japonais
+#      (les posts filtrés ne sont pas des erreurs : comptés à part, pas en quarantaine)
+version: v2
+target_db: silver_v2
+quarantine_db: quarantine_v2
+quality_db: quality_v2
+storage_prefix: "v2/"        # dossiers /lakehouse/v2/silver, /lakehouse/v2/quarantine…
+dedup_watermark: 15 minutes
+
+rules:
+  created_at:
+    min_date: "2023-01-01"
+    max_future_seconds: 600
+    max_past_seconds: 86400
+  langs:
+    regex: "^[A-Za-z]{2,3}(-[A-Za-z0-9]{1,8})*$"
+    max_count: 3
+  text:
+    max_graphemes_hint: 300
+
+filters:
+  post_langs: [en, fr, ja]

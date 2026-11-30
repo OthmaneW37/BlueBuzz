@@ -1,5 +1,6 @@
 """Point d'entrée unique des jobs Spark du volet 1 (appelé par bin/job).
 
+    bin/job pipeline            [--version v1]                                Bronze + Silver, une seule appli (recommandé)
     bin/job bronze              [--trigger "30 seconds"] [--available-now]   Kafka -> bronze.events
     bin/job bronze-check                                                      Bronze vs Kafka : ni perte ni doublon
     bin/job silver              [--version v1] [--available-now]              Bronze -> silver.* (+ GX, quarantaine)
@@ -8,6 +9,9 @@
     bin/job optimize            [--version v1] [--tables …]                   OPTIMIZE / Z-ORDER
     bin/job replay              --version v2 --from <earliest|ISO>            rejeu Kafka (Kappa)
     bin/job compare             --a v1 --b v2                                 comparaison de deux logiques
+    bin/job reconcile           [--version v1] [--json]                       Kafka ≈ Bronze ≈ Silver + quarantaine + doublons
+    bin/job volumetry           [--from ISO] [--to ISO]                       volumétrie par heure d'événement (Bronze)
+    bin/job sql "<requête>" […]                                             requêtes Spark SQL (SPARK_MODE=local conseillé)
     bin/job smoke | smoke-read                                                tests de fumée de l'installation
 """
 from __future__ import annotations
@@ -21,12 +25,16 @@ sys.path.insert(0, "/app")
 COMMANDS = {
     "bronze": ("bluebuzz.bronze", "main"),
     "bronze-check": ("bluebuzz.bronze", "check"),
+    "pipeline": ("bluebuzz.pipeline", "main"),
     "silver": ("bluebuzz.silver.job", "main"),
     "propagate-deletes": ("bluebuzz.deletes", "main"),
     "validate-silver": ("bluebuzz.quality.validate_silver", "main"),
     "optimize": ("bluebuzz.maintenance", "main"),
     "replay": ("bluebuzz.replay", "main"),
     "compare": ("bluebuzz.compare", "main"),
+    "reconcile": ("bluebuzz.reconcile", "main"),
+    "volumetry": ("bluebuzz.volumetry", "main"),
+    "sql": ("bluebuzz.sql", "main"),
     "smoke": ("bluebuzz.smoke", "main_write"),
     "smoke-read": ("bluebuzz.smoke", "main_read"),
 }

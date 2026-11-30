@@ -3,4 +3,6 @@
 #   docker compose exec spark-master bin/test-spark [-k motif]
 set -euo pipefail
 cd /app
+# driver de test limité : ne pas gêner les jobs de streaming qui tournent dans ce conteneur
+export PYSPARK_SUBMIT_ARGS="${PYSPARK_SUBMIT_ARGS:---driver-memory 512m pyspark-shell}"
 exec python3 -m pytest -p no:cacheprovider tests/spark "$@"

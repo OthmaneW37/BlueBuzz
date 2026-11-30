@@ -80,21 +80,28 @@ def main(argv) -> None:
     args = ap.parse_args(argv)
 
     spark = get_spark("bronze")
+    start_query(spark, args.trigger, args.max_offsets, args.starting_offsets,
+                args.available_now, args.fail_on_data_loss).awaitTermination()
+
+
+def start_query(spark, trigger: str = "30 seconds", max_offsets: int = 200_000,
+                starting_offsets: str = "earliest", available_now: bool = False,
+                fail_on_data_loss: str = "true"):
+    """Démarre la requête Bronze (utilisée par ``bin/job bronze`` et ``bin/job pipeline``)."""
     create_table(spark)
     src = (spark.readStream.format("kafka")
            .option("kafka.bootstrap.servers", KAFKA_BOOTSTRAP)
            .option("subscribePattern", TOPIC_PATTERN)
-           .option("startingOffsets", args.starting_offsets)
-           .option("maxOffsetsPerTrigger", args.max_offsets)
-           .option("failOnDataLoss", args.fail_on_data_loss)
+           .option("startingOffsets", starting_offsets)
+           .option("maxOffsetsPerTrigger", max_offsets)
+           .option("failOnDataLoss", fail_on_data_loss)
            .load())
     writer = (to_bronze(src).writeStream.format("delta").outputMode("append")
               .option("checkpointLocation", checkpoint("bronze"))
               .queryName("bronze"))
-    writer = writer.trigger(availableNow=True) if args.available_now \
-        else writer.trigger(processingTime=args.trigger)
-    q = writer.toTable(TABLE)
-    q.awaitTermination()
+    writer = writer.trigger(availableNow=True) if available_now \
+        else writer.trigger(processingTime=trigger)
+    return writer.toTable(TABLE)
 
 
 def check(argv) -> None:

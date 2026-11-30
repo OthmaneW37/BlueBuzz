@@ -16,4 +16,5 @@ exec /opt/spark/bin/spark-submit \
   --executor-memory "${SPARK_EXECUTOR_MEMORY:-1g}" \
   --conf spark.executorEnv.PYTHONPATH=/app \
   --conf spark.cores.max="${SPARK_CORES_MAX:-2}" \
+  ${SPARK_SUBMIT_EXTRA:-} \
   /app/bluebuzz/cli.py "$@"
