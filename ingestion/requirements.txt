@@ -1,0 +1,4 @@
+# Producteur Jetstream -> Kafka (versions épinglées, vérifiées le 30/11/2026 sur PyPI)
+confluent-kafka==2.16.2
+websockets==17.4
+prometheus-client==0.26.0

@@ -1,0 +1,4 @@
+# Outils de l'hôte (.venv Python 3.13.5) : producteur + tests purs Python
+-r ingestion/requirements.txt
+pytest==9.2.0
+zstandard==0.25.0
