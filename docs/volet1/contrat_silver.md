@@ -28,10 +28,13 @@ colonnes est contrôlé par `bin/job validate-silver` (`ExpectTableColumnsToMatc
   supprimés par leur auteur. Entre deux exécutions, une ligne supprimée peut encore
   être présente. Les versions Delta antérieures restent lisibles en *time travel* tant
   que `VACUUM` n'est pas lancé (volet 3).
-- **Colonnes techniques** (toutes les tables) : `ingest_ts` (réception par le
-  producteur), `source` (instance Jetstream), `kafka_topic`, `kafka_partition`,
-  `kafka_offset` (lignage vers Bronze/Kafka), `logic_version` (`v1`), `silver_ts`
-  (écriture Silver), `event_date`.
+- **Colonnes techniques** (toutes les tables, dans cet ordre, en fin de schéma) :
+  `ingest_ts` TIMESTAMP (réception par le producteur), `source` STRING (instance
+  Jetstream), `kafka_topic` STRING, `kafka_partition` INT, `kafka_offset` BIGINT
+  (lignage vers Bronze/Kafka), `logic_version` STRING (`v1`), `silver_ts` TIMESTAMP
+  (écriture Silver), `event_date` DATE.
+- **Vérification** : noms, ordre et types des colonnes des 5 tables comparés à
+  `DESCRIBE TABLE silver.*` le 01/12/2026 : identiques.
 
 ## `silver.posts` : un post par ligne (et une ligne par mise à jour)
 
