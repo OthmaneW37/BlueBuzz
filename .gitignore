@@ -8,9 +8,9 @@ __pycache__/
 .env
 
 # Données générées localement (le lakehouse vit dans un volume Docker)
-data/*
-!data/sample/
-data/sample/*.tmp
+# data/ entier, y compris data/sample/ (données personnelles réelles, 189 Mo) :
+# transmis hors de Git (voir README, section plan B)
+data/
 state/
 metastore_db/
 derby.log

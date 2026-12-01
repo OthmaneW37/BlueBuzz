@@ -1,0 +1,146 @@
+{
+  "a": "v1",
+  "b": "v2",
+  "window": [
+    "2026-11-30 17:00:40.919845",
+    "2026-11-30 17:59:58.052930"
+  ],
+  "entities": {
+    "posts": {
+      "silver": {
+        "v1": 175114,
+        "v2": 125953
+      },
+      "quarantine": {
+        "v1": 294,
+        "v2": 389
+      },
+      "rejection_rate": {
+        "v1": 0.00168,
+        "v2": 0.00308
+      },
+      "rejections_by_rule": {
+        "v1": {
+          "created_at_not_future": 290,
+          "created_at_not_too_old": 4
+        },
+        "v2": {
+          "created_at_not_backdated": 99,
+          "created_at_not_future": 290,
+          "created_at_not_too_old": 4
+        }
+      },
+      "only_in_v1": 49161,
+      "only_in_v2": 0,
+      "why_missing_in_v2": {
+        "created_at_not_backdated": 105,
+        "filtr\u00e9 par la logique (non mis en quarantaine)": 49066
+      }
+    },
+    "likes": {
+      "silver": {
+        "v1": 1010961,
+        "v2": 1010916
+      },
+      "quarantine": {
+        "v1": 1393,
+        "v2": 1438
+      },
+      "rejection_rate": {
+        "v1": 0.00138,
+        "v2": 0.00142
+      },
+      "rejections_by_rule": {
+        "v1": {
+          "created_at_not_future": 1393
+        },
+        "v2": {
+          "created_at_not_future": 1393,
+          "created_at_not_backdated": 45
+        }
+      },
+      "only_in_v1": 45,
+      "only_in_v2": 0,
+      "why_missing_in_v2": {
+        "created_at_not_backdated": 45
+      }
+    },
+    "reposts": {
+      "silver": {
+        "v1": 160583,
+        "v2": 160568
+      },
+      "quarantine": {
+        "v1": 218,
+        "v2": 233
+      },
+      "rejection_rate": {
+        "v1": 0.00136,
+        "v2": 0.00145
+      },
+      "rejections_by_rule": {
+        "v1": {
+          "created_at_not_future": 218
+        },
+        "v2": {
+          "created_at_not_future": 218,
+          "created_at_not_backdated": 15
+        }
+      },
+      "only_in_v1": 15,
+      "only_in_v2": 0,
+      "why_missing_in_v2": {
+        "created_at_not_backdated": 15
+      }
+    },
+    "follows": {
+      "silver": {
+        "v1": 114119,
+        "v2": 114116
+      },
+      "quarantine": {
+        "v1": 198,
+        "v2": 201
+      },
+      "rejection_rate": {
+        "v1": 0.00173,
+        "v2": 0.00176
+      },
+      "rejections_by_rule": {
+        "v1": {
+          "created_at_not_future": 198
+        },
+        "v2": {
+          "created_at_not_future": 198,
+          "created_at_not_backdated": 3
+        }
+      },
+      "only_in_v1": 3,
+      "only_in_v2": 0,
+      "why_missing_in_v2": {
+        "created_at_not_backdated": 3
+      }
+    },
+    "deletes": {
+      "silver": {
+        "v1": 72740,
+        "v2": 72740
+      },
+      "quarantine": {
+        "v1": 0,
+        "v2": 0
+      },
+      "rejection_rate": {
+        "v1": 0.0,
+        "v2": 0.0
+      },
+      "rejections_by_rule": {
+        "v1": {},
+        "v2": {}
+      },
+      "only_in_v1": 0,
+      "only_in_v2": 0,
+      "why_missing_in_v2": {}
+    }
+  }
+}

@@ -113,7 +113,7 @@ def main(argv) -> None:
             gx.ValidationDefinition(name=f"{asset_name}_vd", data=bd, suite=suite))
         cp = context.checkpoints.add(gx.Checkpoint(
             name=f"{asset_name}_checkpoint", validation_definitions=[vd],
-            actions=[gx.checkpoints.UpdateDataDocsAction(name="update_data_docs")],
+            actions=[gx.checkpoint.UpdateDataDocsAction(name="update_data_docs")],
             result_format={"result_format": "SUMMARY"}))
         result = cp.run(batch_parameters={"dataframe": df})
         failed = []

@@ -7,7 +7,15 @@ if [ -n "${METASTORE_DB_PASSWORD:-}" ] && ! grep -q ConnectionPassword "$CONF"; 
   echo "spark.hadoop.javax.jdo.option.ConnectionPassword ${METASTORE_DB_PASSWORD}" >> "$CONF"
 fi
 case "${1:-}" in
-  master) exec /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master \
+  master)
+    # Redémarrage automatique des jobs de streaming (ex. AUTOSTART_STREAMS=pipeline)
+    # après un redémarrage du conteneur / de Docker. Vide = rien n'est lancé.
+    if [ -n "${AUTOSTART_STREAMS:-}" ]; then
+      ( sleep "${AUTOSTART_DELAY_S:-45}"
+        for j in $AUTOSTART_STREAMS; do /app/bin/stream start "$j"; done ) \
+        >> /lakehouse/logs/autostart.log 2>&1 &
+    fi
+    exec /opt/spark/bin/spark-class org.apache.spark.deploy.master.Master \
                --host spark-master --port 7077 --webui-port 8081 ;;
   worker) exec /opt/spark/bin/spark-class org.apache.spark.deploy.worker.Worker \
                --webui-port 8082 spark://spark-master:7077 ;;

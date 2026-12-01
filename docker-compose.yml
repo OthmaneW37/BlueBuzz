@@ -143,6 +143,9 @@ services:
       PSEUDO_HMAC_KEY: ${PSEUDO_HMAC_KEY:?définir PSEUDO_HMAC_KEY dans .env}
       METASTORE_DB_PASSWORD: ${METASTORE_DB_PASSWORD:?définir METASTORE_DB_PASSWORD dans .env}
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      # jobs de streaming relancés automatiquement au démarrage du conteneur
+      # (bin/stream start <job>) ; vide = aucun
+      AUTOSTART_STREAMS: ${AUTOSTART_STREAMS:-pipeline}
     ports:
       - "8081:8081"   # UI master
       - "4040-4042:4040-4042"   # UI des applications (drivers)

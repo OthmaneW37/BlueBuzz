@@ -42,6 +42,41 @@ def parse_from(value: str) -> int | None:
     return int(dt.timestamp() * 1000)
 
 
+def _bounded_replay(spark, logic, start_ms, end_ms, args) -> None:
+    """Rejeu d'une fenêtre [from, until[ : lecture Kafka (batch, startingTimestamp /
+    endingTimestamp), découpée en tranches traitées par le MÊME processeur de lot que
+    le job Silver (même parsing, mêmes règles, GX, quarantaine, métriques). Les tranches
+    jouent le rôle des micro-lots ; le dédoublonnage porte sur toute la fenêtre."""
+    from pyspark.sql import functions as F
+
+    from bluebuzz.silver.job import DEDUP_KEY, SilverBatchProcessor, with_dedup_keys
+    if start_ms is None:
+        raise SystemExit("--until exige un --from horodaté")
+    t0 = time.time()
+    raw = (spark.read.format("kafka").option("kafka.bootstrap.servers", KAFKA_BOOTSTRAP)
+           .option("subscribePattern", TOPIC_PATTERN)
+           .option("startingTimestamp", str(start_ms)).option("endingTimestamp", str(end_ms))
+           .option("failOnDataLoss", "false").load())
+    df = with_dedup_keys(to_bronze(raw)).dropDuplicates(DEDUP_KEY).persist()
+    n_read = df.count()
+    proc = SilverBatchProcessor(spark, logic, run_gx=not args.no_gx)
+    step = args.slice_minutes * 60_000
+    for i, lo in enumerate(range(start_ms, end_ms, step)):
+        hi = min(lo + step, end_ms)
+        part = df.where((F.col("kafka_timestamp") >= F.timestamp_millis(F.lit(lo)))
+                        & (F.col("kafka_timestamp") < F.timestamp_millis(F.lit(hi))))
+        proc(part, i)
+    df.unpersist()
+    elapsed = time.time() - t0
+    counts = {e: spark.table(logic.table("silver", e)).count() for e in ["posts", "likes", "reposts",
+                                                                         "follows", "deletes"]}
+    print("REPLAY " + json.dumps({"version": logic.version, "mode": "fenêtre bornée",
+                                  "from": args.start, "until": args.until, "unique_events_read": n_read,
+                                  "duration_s": round(elapsed, 1), "events_per_s": round(n_read / elapsed, 1),
+                                  "silver_rows": counts}))
+    spark.stop()
+
+
 def main(argv) -> None:
     ap = argparse.ArgumentParser(prog="bin/job replay")
     ap.add_argument("--version", required=True, help="logique à appliquer (ex. v2)")
@@ -50,6 +85,10 @@ def main(argv) -> None:
     ap.add_argument("--max-offsets", type=int, default=500_000)
     ap.add_argument("--no-gx", action="store_true")
     ap.add_argument("--trigger", default="30 seconds")
+    ap.add_argument("--until", default=None,
+                    help="borne de fin ISO 8601 (horodatage Kafka) : rejeu d'une fenêtre bornée")
+    ap.add_argument("--slice-minutes", type=int, default=10,
+                    help="avec --until : taille des tranches traitées comme des micro-lots")
     args = ap.parse_args(argv)
 
     logging.basicConfig(level=logging.INFO)
@@ -60,6 +99,9 @@ def main(argv) -> None:
     tables.create_all(spark, logic)
 
     ts_ms = parse_from(args.start)
+    if args.until:
+        _bounded_replay(spark, logic, ts_ms, parse_from(args.until), args)
+        return
     reader = (spark.readStream.format("kafka")
               .option("kafka.bootstrap.servers", KAFKA_BOOTSTRAP)
               .option("subscribePattern", TOPIC_PATTERN)
