@@ -30,7 +30,7 @@ Docker Desktop : VM de 7,6 Go, 12 CPU ; réglages RAM de `.env.example` inchang�
 
 | Commande | Résultat |
 |---|---|
-| `docker compose build && up -d` | OK. **Bug trouvé et corrigé** : sur un volume neuf, `/lakehouse/logs` n'existait pas et l'autostart échouait sans rien lancer (`spark/entrypoint.sh` crée maintenant le dossier). Pipeline lancé à la main ; relance automatique avec le correctif **pas encore revérifiée** |
+| `docker compose build && up -d` | OK. **Bug trouvé et corrigé** : sur un volume neuf, `/lakehouse/logs` n'existait pas et l'autostart échouait sans rien lancer (`spark/entrypoint.sh` crée maintenant le dossier). Relance automatique revérifiée après `docker compose up -d --force-recreate spark-master spark-worker` : pipeline supervisé en moins de 2 min |
 | Échantillon `data/sample/` | **recapturé depuis Jetstream** (`scripts/capture_sample.py`, curseur `time_us`, fenêtre encore servie 29 h après) : 1 534 917 messages, 190 Mo, 0 doublon, aucune minute vide, 26 reconnexions ; `pytest tests/test_sample.py` vert |
 | `bin/job validate-silver` | **OK** (exit 0, 70 s) : 5/5 tables validées, 0 attente en échec ; Data Docs générés |
 | `bin/job optimize` | **OK** (exit 0, 86 s) : 11 tables compactées (ex. `bronze.events` 495 → 1 fichier) ; le streaming n'a pas été perturbé |
@@ -45,8 +45,7 @@ des ressources.
 
 ## Reste à faire
 
-Les points 1 et 2 ci-dessous sont **faits** (voir la section précédente). Il reste à
-revérifier la relance automatique (`docker compose restart spark-master`) avec le correctif.
+Les points 1 et 2 ci-dessous sont **faits** (voir la section précédente).
 
 1. Sur le nouveau PC : `docker compose build && docker compose up -d`, puis vérifier
    que le pipeline tourne. Les volumes Docker ne sont pas transférés : Kafka, Bronze et
