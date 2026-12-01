@@ -21,19 +21,32 @@ vérifié**, et ce qui **reste à faire**.
 | Tests | 31 tests hors Spark + 11 tests Spark | tous verts (`pytest`, `bin/test-spark`) |
 | Docs | `docs/volet1/` : architecture (Mermaid), choix techniques et versions, ingestion, contrat Silver, qualité, pseudonymisation, Kappa, exploitation ; `README.md` (démarrage) | rédigées |
 
-## Écrit mais PAS encore vérifié
+## Reprise sur le second PC (01/12/2026, soir) : vérifié
 
-- `bin/job validate-silver` (validation GX batch + Data Docs) : **1er essai en échec**
-  (`gx.checkpoints` au lieu de `gx.checkpoint`). C'est corrigé d'après l'API vérifiée
-  dans l'image (`gx.checkpoint.UpdateDataDocsAction`, `gx.Checkpoint(name,
-  validation_definitions, actions, result_format)`), mais **pas relancé**.
-- `bin/job optimize` (OPTIMIZE + Z-ORDER) : lancé, résultat non relevé avant l'arrêt.
-- `bin/job reconcile` (Kafka ≈ Bronze ≈ Silver + quarantaine + doublons) : **jamais exécuté**.
-- `bin/job volumetry` (volumétrie par heure d'événement depuis Bronze) : **jamais exécuté**.
-- `AUTOSTART_STREAMS` (relance automatique du pipeline au démarrage de `spark-master`) :
-  vérifié une fois (pipeline relancé après le redémarrage de Docker).
+Volumes Docker neufs (Kafka, Bronze et Silver repartis de zéro), `.env` créé par
+`scripts/init_env.py` avec une **clé HMAC neuve** (l'ancienne n'a pas été transmise ;
+sans conséquence puisque Silver est recalculé, voir `volet1/pseudonymisation.md`).
+Docker Desktop : VM de 7,6 Go, 12 CPU ; réglages RAM de `.env.example` inchangés.
+
+| Commande | Résultat |
+|---|---|
+| `docker compose build && up -d` | OK. **Bug trouvé et corrigé** : sur un volume neuf, `/lakehouse/logs` n'existait pas et l'autostart échouait sans rien lancer (`spark/entrypoint.sh` crée maintenant le dossier). Pipeline lancé à la main ; relance automatique avec le correctif **pas encore revérifiée** |
+| Échantillon `data/sample/` | **recapturé depuis Jetstream** (`scripts/capture_sample.py`, curseur `time_us`, fenêtre encore servie 29 h après) : 1 534 917 messages, 190 Mo, 0 doublon, aucune minute vide, 26 reconnexions ; `pytest tests/test_sample.py` vert |
+| `bin/job validate-silver` | **OK** (exit 0, 70 s) : 5/5 tables validées, 0 attente en échec ; Data Docs générés |
+| `bin/job optimize` | **OK** (exit 0, 86 s) : 11 tables compactées (ex. `bronze.events` 495 → 1 fichier) ; le streaming n'a pas été perturbé |
+| `bin/job bronze-check` | **OK** : 15 partitions, 0 trou, 0 doublon (734 533 lignes) |
+| `bin/job reconcile` | **OK** : écart 0,0 % (734 533 considérées = 733 688 Silver + 845 quarantaine + 0 doublon) |
+| `bin/job volumetry` | **Bug trouvé et corrigé** : avec moins de 3 heures distinctes, des heures partielles étaient divisées par 3 600 s (débit sous-estimé de moitié). Il signale maintenant « aucune heure complète » et calcule le débit sur la durée observée : 428 évt/s sur 32 min |
+| `pytest` (hôte, Python 3.12) / `bin/test-spark` | 31 tests verts / 11 tests verts |
+
+Toutes les commandes batch s'exécutent avec `-e SPARK_MODE=local` pendant que le
+pipeline tourne : avec 2 Go de heap sur le worker, un job en mode standalone attendrait
+des ressources.
 
 ## Reste à faire
+
+Les points 1 et 2 ci-dessous sont **faits** (voir la section précédente). Il reste à
+revérifier la relance automatique (`docker compose restart spark-master`) avec le correctif.
 
 1. Sur le nouveau PC : `docker compose build && docker compose up -d`, puis vérifier
    que le pipeline tourne. Les volumes Docker ne sont pas transférés : Kafka, Bronze et
