@@ -11,6 +11,7 @@ case "${1:-}" in
     # Redémarrage automatique des jobs de streaming (ex. AUTOSTART_STREAMS=pipeline)
     # après un redémarrage du conteneur / de Docker. Vide = rien n'est lancé.
     if [ -n "${AUTOSTART_STREAMS:-}" ]; then
+      mkdir -p /lakehouse/logs   # volume neuf (nouveau PC) : sinon la redirection échoue et rien ne démarre
       ( sleep "${AUTOSTART_DELAY_S:-45}"
         for j in $AUTOSTART_STREAMS; do /app/bin/stream start "$j"; done ) \
         >> /lakehouse/logs/autostart.log 2>&1 &
