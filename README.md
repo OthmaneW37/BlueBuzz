@@ -23,15 +23,18 @@ racine du dépôt.
 ### 1. Configuration
 
 ```bash
-cp .env.example .env
+python scripts/init_env.py                     # crée .env, génère PSEUDO_HMAC_KEY et METASTORE_DB_PASSWORD
+python scripts/init_env.py --hmac-key <clé>    # variante : reprendre la clé partagée de l'équipe
 ```
 
-Dans `.env`, remplacer les deux `change-me` :
+Le script copie `.env.example` vers `.env` et remplace les deux `change-me`. Il ne
+touche jamais un secret déjà défini.
 
-- `PSEUDO_HMAC_KEY` : clé de pseudonymisation, **la même pour toute l'équipe** (à
-  transmettre hors de Git). Pour en générer une :
-  `python -c "import secrets; print(secrets.token_hex(32))"`.
-- `METASTORE_DB_PASSWORD` : mot de passe de la base du metastore (au choix).
+- `PSEUDO_HMAC_KEY` : clé de pseudonymisation. Sur un PC qui repart de zéro, une clé
+  neuve suffit. Pour comparer des tables Silver/Gold entre machines, toute l'équipe
+  doit avoir la même clé, transmise hors de Git (voir
+  [`pseudonymisation.md`](docs/volet1/pseudonymisation.md)).
+- `METASTORE_DB_PASSWORD` : mot de passe de la base du metastore.
 
 Les limites mémoire (`*_MEM_LIMIT`, `SPARK_*_MEMORY`) se règlent dans le même fichier.
 
@@ -80,10 +83,19 @@ docker compose exec spark-master bin/job compare --a v1 --b v2
 
 ### 5. Plan B sans Jetstream : réinjecter l'échantillon
 
-`data/sample/` contient une heure réelle de messages Kafka (30/11/2026,
-17:00-18:00 UTC, 1 540 952 messages, 189 Mo zstd ; voir `manifest.json`).
-**Il n'est pas versionné dans Git** (données personnelles réelles) : il se transmet à
-part, ou se régénère avec `scripts/export_sample.py` tant que les messages sont dans Kafka.
+`data/sample/` contient une heure réelle de messages (30/11/2026, 17:00-18:00 UTC ;
+voir `manifest.json`). Premier export depuis Kafka : 1 540 952 messages, 189 Mo zstd.
+Recapture Jetstream du 01/12 (fenêtre filtrée sur `time_us`) : 1 534 917 messages,
+190 Mo, 0 doublon, aucune minute vide, 26 reconnexions reprises au curseur.
+**Il n'est pas versionné dans Git** (données personnelles réelles). Pour l'obtenir sur
+un nouveau PC :
+
+- **recapture depuis Jetstream** (sans Kafka), tant que la fenêtre est dans
+  l'historique rejouable de Jetstream (~36 h) :
+  `.venv/Scripts/python scripts/capture_sample.py --start 2026-11-30T17:00:00Z --end 2026-11-30T18:00:00Z`.
+  Au-delà, capturer une heure plus récente avec les mêmes options ;
+- **export depuis Kafka** avec `scripts/export_sample.py` tant que les messages y
+  sont (rétention 7 jours).
 
 ```bash
 python -m venv .venv && .venv/Scripts/pip install -r requirements-dev.txt   # (Linux/macOS : .venv/bin/pip)

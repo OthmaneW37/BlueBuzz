@@ -28,7 +28,10 @@ def test_manifest_totals_and_hashes():
     m = _manifest()
     assert m["total_messages"] == sum(t["messages"] for t in m["topics"])
     for t in m["topics"]:
-        assert t["messages"] == t["expected_from_offsets"], t["topic"]   # export complet
+        if "expected_from_offsets" in t:                                  # export Kafka (export_sample.py)
+            assert t["messages"] == t["expected_from_offsets"], t["topic"]   # export complet
+        else:                                                             # recapture Jetstream (capture_sample.py)
+            assert m.get("complete") is True, "capture interrompue avant la fin de la fenêtre"
         assert t["messages"] == sum(p["messages"] for p in t["parts"])
         for p in t["parts"]:
             path = os.path.join(SAMPLE, p["file"])

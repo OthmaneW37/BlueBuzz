@@ -47,6 +47,15 @@ Code : `bluebuzz/pseudo.py` (référence Python), `bluebuzz/silver/transform.py`
   configuration Spark, ni dans les plans de requête (UI Spark), ni dans les logs.
 - **Toute l'équipe doit utiliser la même clé** pour que les pseudonymes soient stables
   entre les volets. Elle se transmet hors de Git.
+- **Nouveau PC** : `python scripts/init_env.py` crée `.env` et génère une clé neuve
+  (ou `--hmac-key <clé>` pour reprendre la clé de l'équipe). Il ne modifie jamais un
+  secret déjà défini. Une clé neuve ne pose pas de problème sur un PC qui repart de
+  zéro : Kafka, Bronze et `data/sample` contiennent les DID en clair, et Silver est
+  recalculé localement avec la clé de ce PC. Elle n'est gênante que si l'on compare ou
+  déplace des tables Silver/Gold entre machines : il faut alors partager une seule clé.
+- **Clé perdue** : c'est une rotation de clé (voir plus haut). Générer une nouvelle
+  clé, puis recalculer Silver par rejeu Kappa ou à partir de Bronze. Les anciens
+  pseudonymes ne pourront plus être reliés à un DID.
 
 ## Ce qui n'est PAS pseudonymisé (points d'attention RGPD pour le volet 3)
 
