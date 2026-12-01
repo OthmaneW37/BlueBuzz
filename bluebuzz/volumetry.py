@@ -41,15 +41,26 @@ def main(argv) -> None:
     hours = sorted({r["hour"] for r in hourly})
     totals_per_hour = {h: sum(r["n"] for r in hourly if r["hour"] == h) for h in hours}
     # heures complètes : on écarte la première et la dernière (partielles)
-    full = hours[1:-1] if len(hours) > 2 else hours
+    full = hours[1:-1]
+    n_hours = len(full)
+    if full:
+        span_s, used = 3600 * n_hours, set(full)
+        window = f"{n_hours} heure(s) complète(s) : {full[0]} → {full[-1]} (UTC)"
+    else:
+        # moins de 3 heures distinctes : aucune heure complète ; débit calculé sur la
+        # durée réellement observée (min → max event_ts), et signalé comme tel
+        lo, hi = b.agg(F.min("event_ts"), F.max("event_ts")).first()
+        span_s, used = ((hi - lo).total_seconds() if lo and hi else 0), set(hours)
+        window = (f"AUCUNE heure complète (mesure partielle sur {span_s / 60:.0f} min observées : "
+                  f"{lo} → {hi} UTC) ; relancer après au moins 3 h de collecte")
     topics = sorted({r["topic"] for r in hourly})
-    rows, n_hours = {}, len(full)
+    rows = {}
     for t in topics:
-        sel = [r for r in hourly if r["topic"] == t and r["hour"] in full]
+        sel = [r for r in hourly if r["topic"] == t and r["hour"] in used]
         n, by = sum(r["n"] for r in sel), sum(r["bytes"] for r in sel)
-        rows[t] = {"events": n, "events_per_s": n / (3600 * n_hours) if n_hours else 0,
+        rows[t] = {"events": n, "events_per_s": n / span_s if span_s else 0,
                    "avg_msg_bytes": by / n if n else 0,
-                   "raw_gb_per_day": by / (3600 * n_hours) * 86400 / 1e9 if n_hours else 0}
+                   "raw_gb_per_day": by / span_s * 86400 / 1e9 if span_s else 0}
     tn = sum(r["events"] for r in rows.values())
     rows["TOTAL"] = {"events": tn, "events_per_s": sum(r["events_per_s"] for r in rows.values()),
                      "avg_msg_bytes": sum(r["avg_msg_bytes"] * r["events"] for r in rows.values()) / tn if tn else 0,
@@ -57,7 +68,8 @@ def main(argv) -> None:
     detail = spark.sql(f"DESCRIBE DETAIL {TABLE}").select("sizeInBytes", "numFiles").first()
     total_rows = spark.table(TABLE).count()
     delta_bytes_per_row = detail["sizeInBytes"] / total_rows if total_rows else 0
-    report = {"hours_used": [str(h) for h in full], "per_topic": rows,
+    report = {"hours_used": [str(h) for h in full], "complete_hours": n_hours, "span_s": span_s,
+              "window": window, "per_topic": rows,
               "per_hour_total": {str(h): totals_per_hour[h] for h in hours},
               "bronze_delta": {"size_bytes": detail["sizeInBytes"], "files": detail["numFiles"],
                                "rows": total_rows, "bytes_per_row": round(delta_bytes_per_row, 1),
@@ -67,8 +79,7 @@ def main(argv) -> None:
     os.makedirs(args.out, exist_ok=True)
     with open(f"{args.out}/volumetrie_bronze_{stamp}.json", "w", encoding="utf-8") as f:
         json.dump(report, f, indent=2, default=str)
-    lines = [f"Volumétrie par heure d'événement, {n_hours} heure(s) complète(s) : "
-             f"{full[0] if full else '-'} → {full[-1] if full else '-'} (UTC)", "",
+    lines = [f"Volumétrie par heure d'événement, {window}", "",
              "| Topic | Événements | évt/s | Taille moy. brute (o) | Go/jour brut |", "|---|---:|---:|---:|---:|"]
     for t, x in rows.items():
         lines.append(f"| {t} | {x['events']:,} | {x['events_per_s']:.1f} | {x['avg_msg_bytes']:.0f} | "
