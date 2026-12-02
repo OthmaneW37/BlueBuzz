@@ -1,0 +1,61 @@
+{
+  "hours_used": [
+    "2026-12-01 23:00:00",
+    "2026-12-02 00:00:00",
+    "2026-12-02 01:00:00"
+  ],
+  "complete_hours": 3,
+  "span_s": 10800,
+  "window": "3 heure(s) compl\u00e8te(s) : 2026-12-01 23:00:00 \u2192 2026-12-02 01:00:00 (UTC)",
+  "per_topic": {
+    "bsky.deletes": {
+      "events": 166554,
+      "events_per_s": 15.421666666666667,
+      "avg_msg_bytes": 284.7957119012452,
+      "raw_gb_per_day": 0.37947091999999993
+    },
+    "bsky.follows": {
+      "events": 226923,
+      "events_per_s": 21.011388888888888,
+      "avg_msg_bytes": 506.96724439567606,
+      "raw_gb_per_day": 0.9203402239999999
+    },
+    "bsky.likes": {
+      "events": 2906829,
+      "events_per_s": 269.1508333333333,
+      "avg_msg_bytes": 613.980069003027,
+      "raw_gb_per_day": 14.27788056
+    },
+    "bsky.posts": {
+      "events": 478660,
+      "events_per_s": 44.32037037037037,
+      "avg_msg_bytes": 1002.7197906656081,
+      "raw_gb_per_day": 3.83969484
+    },
+    "bsky.reposts": {
+      "events": 459748,
+      "events_per_s": 42.56925925925926,
+      "avg_msg_bytes": 633.2954227098323,
+      "raw_gb_per_day": 2.329250432
+    },
+    "TOTAL": {
+      "events": 4238714,
+      "events_per_s": 392.47351851851846,
+      "avg_msg_bytes": 641.3099874159946,
+      "raw_gb_per_day": 21.746636975999998
+    }
+  },
+  "per_hour_total": {
+    "2026-12-01 22:00:00": 1052938,
+    "2026-12-01 23:00:00": 1519866,
+    "2026-12-02 00:00:00": 1385933,
+    "2026-12-02 01:00:00": 1332915
+  },
+  "bronze_delta": {
+    "size_bytes": 1720150823,
+    "files": 3439,
+    "rows": 5827279,
+    "bytes_per_row": 295.2,
+    "gb_per_day_at_measured_rate": 10.01
+  }
+}

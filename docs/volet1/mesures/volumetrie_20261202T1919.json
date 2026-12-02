@@ -1,0 +1,897 @@
+{
+  "snapshots": [
+    {
+      "t": 1796239196.89893,
+      "metrics": {
+        "events": {
+          "bsky.follows": 6490.0,
+          "bsky.likes": 86884.0,
+          "bsky.reposts": 14085.0,
+          "bsky.posts": 14203.0,
+          "bsky.deletes": 3250.0
+        },
+        "bytes": {
+          "bsky.follows": 3289524.0,
+          "bsky.likes": 53435192.0,
+          "bsky.reposts": 8932750.0,
+          "bsky.posts": 14823485.0,
+          "bsky.deletes": 926133.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 397800191,
+        "bsky.posts": 160385391,
+        "bsky.dlq": 0,
+        "bsky.reposts": 102735700,
+        "bsky.deletes": 21341445,
+        "bsky.follows": 42805640
+      }
+    },
+    {
+      "t": 1796239320.017006,
+      "metrics": {
+        "events": {
+          "bsky.follows": 25736.0,
+          "bsky.likes": 322826.0,
+          "bsky.reposts": 51705.0,
+          "bsky.posts": 52002.0,
+          "bsky.deletes": 15264.0
+        },
+        "bytes": {
+          "bsky.follows": 13175542.0,
+          "bsky.likes": 198386521.0,
+          "bsky.reposts": 32757188.0,
+          "bsky.posts": 52075147.0,
+          "bsky.deletes": 4349086.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 437205169,
+        "bsky.posts": 173722395,
+        "bsky.dlq": 0,
+        "bsky.reposts": 110658159,
+        "bsky.deletes": 22690466,
+        "bsky.follows": 45964927
+      }
+    },
+    {
+      "t": 1796239441.851003,
+      "metrics": {
+        "events": {
+          "bsky.follows": 36261.0,
+          "bsky.likes": 441896.0,
+          "bsky.reposts": 70085.0,
+          "bsky.posts": 71953.0,
+          "bsky.deletes": 20023.0
+        },
+        "bytes": {
+          "bsky.follows": 18457819.0,
+          "bsky.likes": 271595575.0,
+          "bsky.reposts": 44395804.0,
+          "bsky.posts": 71962949.0,
+          "bsky.deletes": 5705690.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 457954838,
+        "bsky.posts": 181572146,
+        "bsky.dlq": 0,
+        "bsky.reposts": 115163541,
+        "bsky.deletes": 23552987,
+        "bsky.follows": 48067778
+      }
+    },
+    {
+      "t": 1796239563.4299166,
+      "metrics": {
+        "events": {
+          "bsky.follows": 48764.0,
+          "bsky.likes": 593949.0,
+          "bsky.reposts": 93582.0,
+          "bsky.posts": 96347.0,
+          "bsky.deletes": 33850.0
+        },
+        "bytes": {
+          "bsky.follows": 25089162.0,
+          "bsky.likes": 365027917.0,
+          "bsky.reposts": 59270482.0,
+          "bsky.posts": 96400662.0,
+          "bsky.deletes": 9636784.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 483757089,
+        "bsky.posts": 190714756,
+        "bsky.dlq": 0,
+        "bsky.reposts": 120539854,
+        "bsky.deletes": 24776493,
+        "bsky.follows": 50259483
+      }
+    },
+    {
+      "t": 1796239684.85939,
+      "metrics": {
+        "events": {
+          "bsky.follows": 57133.0,
+          "bsky.likes": 724111.0,
+          "bsky.reposts": 113881.0,
+          "bsky.posts": 117185.0,
+          "bsky.deletes": 39019.0
+        },
+        "bytes": {
+          "bsky.follows": 29282632.0,
+          "bsky.likes": 444919119.0,
+          "bsky.reposts": 72125513.0,
+          "bsky.posts": 116710113.0,
+          "bsky.deletes": 11111378.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 506104103,
+        "bsky.posts": 198628096,
+        "bsky.dlq": 0,
+        "bsky.reposts": 125333502,
+        "bsky.deletes": 25680780,
+        "bsky.follows": 52045270
+      }
+    },
+    {
+      "t": 1796239806.3957129,
+      "metrics": {
+        "events": {
+          "bsky.follows": 67926.0,
+          "bsky.likes": 863059.0,
+          "bsky.reposts": 135879.0,
+          "bsky.posts": 139112.0,
+          "bsky.deletes": 45367.0
+        },
+        "bytes": {
+          "bsky.follows": 34747244.0,
+          "bsky.likes": 530289356.0,
+          "bsky.reposts": 86073984.0,
+          "bsky.posts": 138511507.0,
+          "bsky.deletes": 12922606.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 530024809,
+        "bsky.posts": 207090341,
+        "bsky.dlq": 0,
+        "bsky.reposts": 130535405,
+        "bsky.deletes": 26766266,
+        "bsky.follows": 54211299
+      }
+    },
+    {
+      "t": 1796239927.9250221,
+      "metrics": {
+        "events": {
+          "bsky.follows": 77042.0,
+          "bsky.likes": 993428.0,
+          "bsky.reposts": 156101.0,
+          "bsky.posts": 162572.0,
+          "bsky.deletes": 50890.0
+        },
+        "bytes": {
+          "bsky.follows": 39291893.0,
+          "bsky.likes": 610270680.0,
+          "bsky.reposts": 98870003.0,
+          "bsky.posts": 162897119.0,
+          "bsky.deletes": 14495552.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 552205078,
+        "bsky.posts": 216160833,
+        "bsky.dlq": 0,
+        "bsky.reposts": 135290307,
+        "bsky.deletes": 27694434,
+        "bsky.follows": 56152256
+      }
+    },
+    {
+      "t": 1796240049.4880168,
+      "metrics": {
+        "events": {
+          "bsky.follows": 86015.0,
+          "bsky.likes": 1105821.0,
+          "bsky.reposts": 173572.0,
+          "bsky.posts": 180589.0,
+          "bsky.deletes": 55825.0
+        },
+        "bytes": {
+          "bsky.follows": 43985447.0,
+          "bsky.likes": 679299567.0,
+          "bsky.reposts": 109930061.0,
+          "bsky.posts": 180887577.0,
+          "bsky.deletes": 15900098.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 571682456,
+        "bsky.posts": 223385122,
+        "bsky.dlq": 0,
+        "bsky.reposts": 139590812,
+        "bsky.deletes": 28502850,
+        "bsky.follows": 57977673
+      }
+    },
+    {
+      "t": 1796240171.0777624,
+      "metrics": {
+        "events": {
+          "bsky.follows": 94736.0,
+          "bsky.likes": 1220086.0,
+          "bsky.reposts": 191991.0,
+          "bsky.posts": 198895.0,
+          "bsky.deletes": 60076.0
+        },
+        "bytes": {
+          "bsky.follows": 48318196.0,
+          "bsky.likes": 749540562.0,
+          "bsky.reposts": 121602474.0,
+          "bsky.posts": 199253369.0,
+          "bsky.deletes": 17111539.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 591414804,
+        "bsky.posts": 230460470,
+        "bsky.dlq": 0,
+        "bsky.reposts": 143977594,
+        "bsky.deletes": 29270203,
+        "bsky.follows": 59787624
+      }
+    },
+    {
+      "t": 1796240292.608612,
+      "metrics": {
+        "events": {
+          "bsky.follows": 105726.0,
+          "bsky.likes": 1356662.0,
+          "bsky.reposts": 213633.0,
+          "bsky.posts": 220329.0,
+          "bsky.deletes": 69842.0
+        },
+        "bytes": {
+          "bsky.follows": 53831884.0,
+          "bsky.likes": 833430505.0,
+          "bsky.reposts": 135311374.0,
+          "bsky.posts": 220612360.0,
+          "bsky.deletes": 19896808.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 614776964,
+        "bsky.posts": 238741020,
+        "bsky.dlq": 0,
+        "bsky.reposts": 149040451,
+        "bsky.deletes": 30344130,
+        "bsky.follows": 61938996
+      }
+    },
+    {
+      "t": 1796240414.2090166,
+      "metrics": {
+        "events": {
+          "bsky.follows": 112156.0,
+          "bsky.likes": 1436415.0,
+          "bsky.reposts": 226511.0,
+          "bsky.posts": 232417.0,
+          "bsky.deletes": 73749.0
+        },
+        "bytes": {
+          "bsky.follows": 57010584.0,
+          "bsky.likes": 882375491.0,
+          "bsky.reposts": 143450671.0,
+          "bsky.posts": 232399450.0,
+          "bsky.deletes": 21010657.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 628850805,
+        "bsky.posts": 243794586,
+        "bsky.dlq": 0,
+        "bsky.reposts": 152396296,
+        "bsky.deletes": 31087521,
+        "bsky.follows": 63454968
+      }
+    },
+    {
+      "t": 1796240535.6906135,
+      "metrics": {
+        "events": {
+          "bsky.follows": 121059.0,
+          "bsky.likes": 1536689.0,
+          "bsky.reposts": 242598.0,
+          "bsky.posts": 247746.0,
+          "bsky.deletes": 86456.0
+        },
+        "bytes": {
+          "bsky.follows": 61498349.0,
+          "bsky.likes": 943913257.0,
+          "bsky.reposts": 153614276.0,
+          "bsky.posts": 247770067.0,
+          "bsky.deletes": 24623928.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 646329210,
+        "bsky.posts": 249949782,
+        "bsky.dlq": 0,
+        "bsky.reposts": 156345108,
+        "bsky.deletes": 32200067,
+        "bsky.follows": 65294258
+      }
+    },
+    {
+      "t": 1796240657.2213016,
+      "metrics": {
+        "events": {
+          "bsky.follows": 129966.0,
+          "bsky.likes": 1653178.0,
+          "bsky.reposts": 261198.0,
+          "bsky.posts": 265595.0,
+          "bsky.deletes": 91276.0
+        },
+        "bytes": {
+          "bsky.follows": 65881770.0,
+          "bsky.likes": 1015351534.0,
+          "bsky.reposts": 165394470.0,
+          "bsky.posts": 265255538.0,
+          "bsky.deletes": 25997570.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 666396104,
+        "bsky.posts": 257078154,
+        "bsky.dlq": 0,
+        "bsky.reposts": 160902596,
+        "bsky.deletes": 33118190,
+        "bsky.follows": 67284891
+      }
+    },
+    {
+      "t": 1796240778.7534382,
+      "metrics": {
+        "events": {
+          "bsky.follows": 133776.0,
+          "bsky.likes": 1702537.0,
+          "bsky.reposts": 268778.0,
+          "bsky.posts": 272968.0,
+          "bsky.deletes": 93334.0
+        },
+        "bytes": {
+          "bsky.follows": 67775166.0,
+          "bsky.likes": 1045622293.0,
+          "bsky.reposts": 170196440.0,
+          "bsky.posts": 272473597.0,
+          "bsky.deletes": 26583889.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 674898296,
+        "bsky.posts": 260018913,
+        "bsky.dlq": 0,
+        "bsky.reposts": 162876941,
+        "bsky.deletes": 33544664,
+        "bsky.follows": 68171768
+      }
+    },
+    {
+      "t": 1796240900.290552,
+      "metrics": {
+        "events": {
+          "bsky.follows": 142980.0,
+          "bsky.likes": 1806734.0,
+          "bsky.reposts": 284890.0,
+          "bsky.posts": 289965.0,
+          "bsky.deletes": 97849.0
+        },
+        "bytes": {
+          "bsky.follows": 72410982.0,
+          "bsky.likes": 1109554209.0,
+          "bsky.reposts": 180389658.0,
+          "bsky.posts": 289465844.0,
+          "bsky.deletes": 27871463.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 692955925,
+        "bsky.posts": 266843748,
+        "bsky.dlq": 0,
+        "bsky.reposts": 166863952,
+        "bsky.deletes": 34336058,
+        "bsky.follows": 70053294
+      }
+    },
+    {
+      "t": 1796241021.7854269,
+      "metrics": {
+        "events": {
+          "bsky.follows": 151865.0,
+          "bsky.likes": 1918382.0,
+          "bsky.reposts": 302274.0,
+          "bsky.posts": 307249.0,
+          "bsky.deletes": 102098.0
+        },
+        "bytes": {
+          "bsky.follows": 76811103.0,
+          "bsky.likes": 1178039559.0,
+          "bsky.reposts": 191389403.0,
+          "bsky.posts": 306735182.0,
+          "bsky.deletes": 29081959.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 712277446,
+        "bsky.posts": 273676681,
+        "bsky.dlq": 0,
+        "bsky.reposts": 171077056,
+        "bsky.deletes": 35134815,
+        "bsky.follows": 71937003
+      }
+    },
+    {
+      "t": 1796241143.2500076,
+      "metrics": {
+        "events": {
+          "bsky.follows": 160886.0,
+          "bsky.likes": 2028046.0,
+          "bsky.reposts": 319049.0,
+          "bsky.posts": 324071.0,
+          "bsky.deletes": 106441.0
+        },
+        "bytes": {
+          "bsky.follows": 81250176.0,
+          "bsky.likes": 1245337321.0,
+          "bsky.reposts": 202009994.0,
+          "bsky.posts": 323357791.0,
+          "bsky.deletes": 30319377.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 731651954,
+        "bsky.posts": 280575352,
+        "bsky.dlq": 0,
+        "bsky.reposts": 175352814,
+        "bsky.deletes": 35997378,
+        "bsky.follows": 73948944
+      }
+    },
+    {
+      "t": 1796241265.4857507,
+      "metrics": {
+        "events": {
+          "bsky.follows": 168804.0,
+          "bsky.likes": 2121426.0,
+          "bsky.reposts": 333683.0,
+          "bsky.posts": 338282.0,
+          "bsky.deletes": 110030.0
+        },
+        "bytes": {
+          "bsky.follows": 85143120.0,
+          "bsky.likes": 1302656880.0,
+          "bsky.reposts": 211268226.0,
+          "bsky.posts": 337278382.0,
+          "bsky.deletes": 31340910.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 747489942,
+        "bsky.posts": 286158789,
+        "bsky.dlq": 0,
+        "bsky.reposts": 178979158,
+        "bsky.deletes": 36701993,
+        "bsky.follows": 75665741
+      }
+    },
+    {
+      "t": 1796241387.0119865,
+      "metrics": {
+        "events": {
+          "bsky.follows": 177258.0,
+          "bsky.likes": 2214920.0,
+          "bsky.reposts": 347898.0,
+          "bsky.posts": 352036.0,
+          "bsky.deletes": 115394.0
+        },
+        "bytes": {
+          "bsky.follows": 89337613.0,
+          "bsky.likes": 1360082041.0,
+          "bsky.reposts": 220266953.0,
+          "bsky.posts": 350670779.0,
+          "bsky.deletes": 32869648.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 763899726,
+        "bsky.posts": 291847827,
+        "bsky.dlq": 0,
+        "bsky.reposts": 182655647,
+        "bsky.deletes": 37600658,
+        "bsky.follows": 77526075
+      }
+    },
+    {
+      "t": 1796241509.0985487,
+      "metrics": {
+        "events": {
+          "bsky.follows": 183454.0,
+          "bsky.likes": 2283156.0,
+          "bsky.reposts": 358170.0,
+          "bsky.posts": 362749.0,
+          "bsky.deletes": 118162.0
+        },
+        "bytes": {
+          "bsky.follows": 92396498.0,
+          "bsky.likes": 1401925641.0,
+          "bsky.reposts": 226754102.0,
+          "bsky.posts": 361271086.0,
+          "bsky.deletes": 33658404.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 775795142,
+        "bsky.posts": 296140382,
+        "bsky.dlq": 0,
+        "bsky.reposts": 185222901,
+        "bsky.deletes": 38110594,
+        "bsky.follows": 78802353
+      }
+    },
+    {
+      "t": 1796241634.1056428,
+      "metrics": {
+        "events": {
+          "bsky.follows": 194696.0,
+          "bsky.likes": 2375956.0,
+          "bsky.reposts": 372687.0,
+          "bsky.posts": 376894.0,
+          "bsky.deletes": 123077.0
+        },
+        "bytes": {
+          "bsky.follows": 98292077.0,
+          "bsky.likes": 1458888339.0,
+          "bsky.reposts": 235943719.0,
+          "bsky.posts": 375340926.0,
+          "bsky.deletes": 35058647.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 791964348,
+        "bsky.posts": 301932870,
+        "bsky.dlq": 0,
+        "bsky.reposts": 188955392,
+        "bsky.deletes": 38913647,
+        "bsky.follows": 80883542
+      }
+    },
+    {
+      "t": 1796241755.6599476,
+      "metrics": {
+        "events": {
+          "bsky.follows": 200137.0,
+          "bsky.likes": 2434003.0,
+          "bsky.reposts": 381864.0,
+          "bsky.posts": 385736.0,
+          "bsky.deletes": 128179.0
+        },
+        "bytes": {
+          "bsky.follows": 101078106.0,
+          "bsky.likes": 1494524305.0,
+          "bsky.reposts": 241757223.0,
+          "bsky.posts": 384134714.0,
+          "bsky.deletes": 36508977.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 802280218,
+        "bsky.posts": 305664764,
+        "bsky.dlq": 0,
+        "bsky.reposts": 191375738,
+        "bsky.deletes": 39458625,
+        "bsky.follows": 82036341
+      }
+    },
+    {
+      "t": 1796241877.4388661,
+      "metrics": {
+        "events": {
+          "bsky.follows": 206896.0,
+          "bsky.likes": 2508568.0,
+          "bsky.reposts": 393290.0,
+          "bsky.posts": 397288.0,
+          "bsky.deletes": 134701.0
+        },
+        "bytes": {
+          "bsky.follows": 104473486.0,
+          "bsky.likes": 1540242728.0,
+          "bsky.reposts": 248977278.0,
+          "bsky.posts": 395466956.0,
+          "bsky.deletes": 38362885.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 815632983,
+        "bsky.posts": 310594527,
+        "bsky.dlq": 0,
+        "bsky.reposts": 194476322,
+        "bsky.deletes": 40155867,
+        "bsky.follows": 83576624
+      }
+    },
+    {
+      "t": 1796241998.928876,
+      "metrics": {
+        "events": {
+          "bsky.follows": 214516.0,
+          "bsky.likes": 2592243.0,
+          "bsky.reposts": 406519.0,
+          "bsky.posts": 409863.0,
+          "bsky.deletes": 137917.0
+        },
+        "bytes": {
+          "bsky.follows": 108384602.0,
+          "bsky.likes": 1591571660.0,
+          "bsky.reposts": 257356345.0,
+          "bsky.posts": 408368479.0,
+          "bsky.deletes": 39280265.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 830347072,
+        "bsky.posts": 315889053,
+        "bsky.dlq": 0,
+        "bsky.reposts": 197941518,
+        "bsky.deletes": 40832920,
+        "bsky.follows": 85208261
+      }
+    },
+    {
+      "t": 1796242120.3634818,
+      "metrics": {
+        "events": {
+          "bsky.follows": 224451.0,
+          "bsky.likes": 2683248.0,
+          "bsky.reposts": 420816.0,
+          "bsky.posts": 425129.0,
+          "bsky.deletes": 142039.0
+        },
+        "bytes": {
+          "bsky.follows": 113669521.0,
+          "bsky.likes": 1647395539.0,
+          "bsky.reposts": 266388547.0,
+          "bsky.posts": 423510874.0,
+          "bsky.deletes": 40455846.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 846320868,
+        "bsky.posts": 322097568,
+        "bsky.dlq": 0,
+        "bsky.reposts": 201562679,
+        "bsky.deletes": 41556095,
+        "bsky.follows": 87019360
+      }
+    },
+    {
+      "t": 1796242241.7503245,
+      "metrics": {
+        "events": {
+          "bsky.follows": 228036.0,
+          "bsky.likes": 2732126.0,
+          "bsky.reposts": 428604.0,
+          "bsky.posts": 433218.0,
+          "bsky.deletes": 143792.0
+        },
+        "bytes": {
+          "bsky.follows": 115437268.0,
+          "bsky.likes": 1677384095.0,
+          "bsky.reposts": 271322173.0,
+          "bsky.posts": 431479236.0,
+          "bsky.deletes": 40954935.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 855460436,
+        "bsky.posts": 325818249,
+        "bsky.dlq": 0,
+        "bsky.reposts": 203885283,
+        "bsky.deletes": 41990650,
+        "bsky.follows": 88020324
+      }
+    },
+    {
+      "t": 1796242363.207546,
+      "metrics": {
+        "events": {
+          "bsky.follows": 232560.0,
+          "bsky.likes": 2793952.0,
+          "bsky.reposts": 438158.0,
+          "bsky.posts": 443041.0,
+          "bsky.deletes": 146225.0
+        },
+        "bytes": {
+          "bsky.follows": 117666292.0,
+          "bsky.likes": 1715304296.0,
+          "bsky.reposts": 277382079.0,
+          "bsky.posts": 441277294.0,
+          "bsky.deletes": 41647487.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 866448766,
+        "bsky.posts": 330098876,
+        "bsky.dlq": 0,
+        "bsky.reposts": 206590820,
+        "bsky.deletes": 42467510,
+        "bsky.follows": 89224062
+      }
+    },
+    {
+      "t": 1796242484.57266,
+      "metrics": {
+        "events": {
+          "bsky.follows": 236381.0,
+          "bsky.likes": 2845415.0,
+          "bsky.reposts": 446186.0,
+          "bsky.posts": 451011.0,
+          "bsky.deletes": 149587.0
+        },
+        "bytes": {
+          "bsky.follows": 119561518.0,
+          "bsky.likes": 1746892192.0,
+          "bsky.reposts": 282461768.0,
+          "bsky.posts": 449091177.0,
+          "bsky.deletes": 42604874.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 875978129,
+        "bsky.posts": 333774921,
+        "bsky.dlq": 0,
+        "bsky.reposts": 208982389,
+        "bsky.deletes": 43051935,
+        "bsky.follows": 90266189
+      }
+    },
+    {
+      "t": 1796242605.9906347,
+      "metrics": {
+        "events": {
+          "bsky.follows": 240486.0,
+          "bsky.likes": 2891499.0,
+          "bsky.reposts": 453368.0,
+          "bsky.posts": 458044.0,
+          "bsky.deletes": 152288.0
+        },
+        "bytes": {
+          "bsky.follows": 121663339.0,
+          "bsky.likes": 1775162883.0,
+          "bsky.reposts": 287011868.0,
+          "bsky.posts": 455919736.0,
+          "bsky.deletes": 43375342.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 884598297,
+        "bsky.posts": 337081762,
+        "bsky.dlq": 0,
+        "bsky.reposts": 211185762,
+        "bsky.deletes": 43653902,
+        "bsky.follows": 91324272
+      }
+    },
+    {
+      "t": 1796242727.423637,
+      "metrics": {
+        "events": {
+          "bsky.follows": 244267.0,
+          "bsky.likes": 2941517.0,
+          "bsky.reposts": 461274.0,
+          "bsky.posts": 465901.0,
+          "bsky.deletes": 155174.0
+        },
+        "bytes": {
+          "bsky.follows": 123584811.0,
+          "bsky.likes": 1805839468.0,
+          "bsky.reposts": 292012957.0,
+          "bsky.posts": 463538848.0,
+          "bsky.deletes": 44199607.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 893832742,
+        "bsky.posts": 340677121,
+        "bsky.dlq": 0,
+        "bsky.reposts": 213527404,
+        "bsky.deletes": 44281768,
+        "bsky.follows": 92319651
+      }
+    },
+    {
+      "t": 1796242796.899496,
+      "metrics": {
+        "events": {
+          "bsky.follows": 246468.0,
+          "bsky.likes": 2969744.0,
+          "bsky.reposts": 465540.0,
+          "bsky.posts": 470255.0,
+          "bsky.deletes": 157893.0
+        },
+        "bytes": {
+          "bsky.follows": 124724109.0,
+          "bsky.likes": 1823174960.0,
+          "bsky.reposts": 294725182.0,
+          "bsky.posts": 467757475.0,
+          "bsky.deletes": 44974257.0
+        }
+      },
+      "disk": {
+        "bsky.likes": 898997784,
+        "bsky.posts": 342640736,
+        "bsky.dlq": 0,
+        "bsky.reposts": 214789018,
+        "bsky.deletes": 44661291,
+        "bsky.follows": 92868506
+      }
+    }
+  ],
+  "report": {
+    "start": 1796239196.89893,
+    "end": 1796242796.899496,
+    "duration_s": 3600.000566005707,
+    "topics": {
+      "bsky.deletes": {
+        "events": 154643,
+        "events_per_s": 42.95638213512294,
+        "avg_msg_bytes": 284.83749021940855,
+        "raw_gb_per_day": 1.0571548097900958,
+        "kafka_disk_gb_per_day": 0.5596762160055744,
+        "compression_ratio": 1.8888685628541457
+      },
+      "bsky.follows": {
+        "events": 239978,
+        "events_per_s": 66.66054507493085,
+        "avg_msg_bytes": 506.0238230171099,
+        "raw_gb_per_day": 2.9144295817822847,
+        "kafka_disk_gb_per_day": 1.201508595094244,
+        "compression_ratio": 2.4256418919364306
+      },
+      "bsky.likes": {
+        "events": 2882860,
+        "events_per_s": 800.7943185405127,
+        "avg_msg_bytes": 613.8833547241281,
+        "raw_gb_per_day": 42.473747754115664,
+        "kafka_disk_gb_per_day": 12.028740340795645,
+        "compression_ratio": 3.5310220813450712
+      },
+      "bsky.posts": {
+        "events": 456052,
+        "events_per_s": 126.68109119382763,
+        "avg_msg_bytes": 993.1630384254427,
+        "raw_gb_per_day": 10.870414050912116,
+        "kafka_disk_gb_per_day": 4.374127592283005,
+        "compression_ratio": 2.4851616285931146
+      },
+      "bsky.reposts": {
+        "events": 451455,
+        "events_per_s": 125.40414695014921,
+        "avg_msg_bytes": 633.0474399441805,
+        "raw_gb_per_day": 6.859017289599187,
+        "kafka_disk_gb_per_day": 2.6892792091812834,
+        "compression_ratio": 2.550503966335026
+      },
+      "TOTAL": {
+        "events": 4184988,
+        "events_per_s": 1162.4964838945434,
+        "avg_msg_bytes": 638.9382476126574,
+        "raw_gb_per_day": 64.17476348619935,
+        "kafka_disk_gb_per_day": 20.853331953359753,
+        "compression_ratio": 3.077434514049441
+      }
+    },
+    "snapshots": 31
+  }
+}

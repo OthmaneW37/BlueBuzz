@@ -94,7 +94,7 @@ français, ni en japonais. Les enregistrements antidatés de plus de 24 h sont r
   se parallélisent par partition).
 - **Espace disque** : un rejeu complet duplique Silver (tables v2 de même ordre de
   grandeur que v1, moins ce qui est filtré). Le stockage Kafka lui-même ne change pas
-  (≈ 2,9 fois de compression zstd ; voir `volumetrie.md`). Prévoir l'espace des deux
+  (≈ 3,1 fois de compression zstd, soit ≈ 7 Go/jour ; voir `volumetrie.md`). Prévoir l'espace des deux
   versions pendant la comparaison, puis supprimer l'ancienne après bascule (`DROP` +
   `VACUUM`, volet 3).
 - **Ressources partagées** : sur une seule machine, le rejeu concurrence le pipeline en

@@ -79,5 +79,40 @@ docker compose exec -e SPARK_MODE=local spark-master bin/job sql \
    FROM quality.rejections GROUP BY 1,2 HAVING rej > 0 ORDER BY 1, 3 DESC"
 ```
 
-Les résultats mesurés sont dans la section ci-dessous (complétée à partir des tables
-`quality.*`).
+### Mesure du 02/12/2026 (second PC, logique v1)
+
+128 lots Silver, traités du 01/12 22:31 au 02/12 19:52 UTC : une soirée en direct, puis
+le rattrapage d'un arrêt de 19 h. Ils représentent **5 563 611 lignes en entrée**
+(événements du 01/12 vers 22:20 au 02/12 vers 02:00 UTC).
+
+| Entité | Entrée | Valides | Quarantaine | % rejeté |
+|---|---:|---:|---:|---:|
+| posts | 626 205 | 625 344 | 861 | 0,137 |
+| likes | 3 820 297 | 3 814 991 | 5 306 | 0,139 |
+| reposts | 602 734 | 601 882 | 852 | 0,141 |
+| follows | 300 881 | 300 284 | 597 | 0,198 |
+| deletes | 213 494 | 213 494 | 0 | 0 |
+| **Total** | **5 563 611** | **5 555 995** | **7 616** | **0,137** |
+
+Détail par règle (`quality.rejections`, seules les règles avec au moins un rejet) :
+
+| Entité | Règle | Rejets | Contrôlées | % |
+|---|---|---:|---:|---:|
+| follows | `created_at_not_future` | 597 | 300 881 | 0,198 |
+| likes | `created_at_not_future` | 5 306 | 3 820 297 | 0,139 |
+| posts | `created_at_not_future` | 840 | 626 205 | 0,134 |
+| posts | `created_at_not_too_old` | 21 | 626 205 | 0,003 |
+| reposts | `created_at_not_future` | 852 | 602 734 | 0,141 |
+
+Constats :
+- Presque tous les rejets viennent d'une **horloge client en avance** : `createdAt` est
+  plus de 10 min après l'instant vu par le relais. Les 21 autres sont des posts datés
+  d'avant 2023. Aucun message n'a été rejeté pour un JSON invalide, un DID mal formé ou
+  un sujet absent.
+- Aucun doublon dans les lots (`in_batch_duplicates` = 0). Les doublons de reconnexion
+  sont absorbés par le dédoublonnage à watermark (voir `bin/job reconcile`).
+- **GX et Spark sont cohérents sur les 7 040 résultats** de `quality.gx_results`
+  (`consistent` toujours vrai). `gx_success` est faux dès qu'au moins une ligne d'un lot
+  est rejetée : c'est le cas de la plupart des lots likes/posts/reposts (par exemple
+  128 sur 128 pour likes). Ces lignes partent en quarantaine, le lot n'échoue pas.
+- Ordre de grandeur identique à celui du premier PC (30/11-01/12 : 0,14 à 0,17 %).
