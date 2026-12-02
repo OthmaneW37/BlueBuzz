@@ -21,6 +21,15 @@ from bluebuzz.bronze import TABLE
 from bluebuzz.spark import get_spark
 
 
+def _parse(s: str | None) -> datetime | None:
+    """ISO 8601 (« Z » accepté) → datetime naïf UTC, comme les TIMESTAMP de la session
+    (fuseau de session UTC, voir spark-defaults.conf)."""
+    if not s:
+        return None
+    d = datetime.fromisoformat(s.replace("Z", "+00:00"))
+    return d.astimezone(timezone.utc).replace(tzinfo=None) if d.tzinfo else d
+
+
 def main(argv) -> None:
     ap = argparse.ArgumentParser(prog="bin/job volumetry")
     ap.add_argument("--from", dest="start", default=None)
@@ -32,6 +41,9 @@ def main(argv) -> None:
          .withColumn("event_ts", F.timestamp_micros(F.get_json_object("value", "$.time_us").cast("long")))
          .withColumn("hour", F.date_trunc("hour", "event_ts"))
          .withColumn("bytes", F.octet_length("value")))
+    # étendue réelle des données (avant filtre) : sert à savoir si une heure de bord
+    # alignée sur --from / --to est réellement couverte
+    data_lo, data_hi = b.agg(F.min("event_ts"), F.max("event_ts")).first()
     if args.start:
         b = b.where(F.col("event_ts") >= F.lit(args.start).cast("timestamp"))
     if args.end:
@@ -40,8 +52,15 @@ def main(argv) -> None:
               .orderBy("hour", "topic").collect())
     hours = sorted({r["hour"] for r in hourly})
     totals_per_hour = {h: sum(r["n"] for r in hourly if r["hour"] == h) for h in hours}
-    # heures complètes : on écarte la première et la dernière (partielles)
-    full = hours[1:-1]
+    # heures complètes : on écarte la première et la dernière (partielles), sauf si la
+    # borne --from / --to tombe pile sur une heure ET que les données la dépassent
+    # (l'heure de bord est alors complète)
+    start, end = _parse(args.start), _parse(args.end)
+    keep_first = bool(start and start.minute == start.second == start.microsecond == 0
+                      and data_lo is not None and data_lo <= start)
+    keep_last = bool(end and end.minute == end.second == end.microsecond == 0
+                     and data_hi is not None and data_hi >= end)
+    full = hours[(0 if keep_first else 1):(len(hours) if keep_last else len(hours) - 1)]
     n_hours = len(full)
     if full:
         span_s, used = 3600 * n_hours, set(full)
