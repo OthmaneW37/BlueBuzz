@@ -66,7 +66,11 @@ def main(argv) -> None:
             t = (spark.table(logic.table(layer, e)).groupBy("kafka_partition")
                  .agg(F.max("kafka_offset").alias("m")))
             seen = t if seen is None else seen.union(t)
-        bounds = seen.groupBy("kafka_partition").agg(F.max("m").alias("max_offset"))
+        # bornes FIGÉES (collectées une fois) : sinon le DataFrame est réévalué à chaque
+        # action et un lot Silver validé entre le comptage Bronze et le comptage Silver
+        # décale les bornes (écart artificiel observé le 02/12 : +1 lot de likes)
+        bounds_rows = seen.groupBy("kafka_partition").agg(F.max("m").alias("max_offset")).collect()
+        bounds = spark.createDataFrame(bounds_rows, "kafka_partition INT, max_offset BIGINT")
         b = (bronze.where(F.col("topic") == topic).join(
                 bounds, bronze["partition"] == bounds["kafka_partition"])
              .where(F.col("offset") <= F.col("max_offset")))
