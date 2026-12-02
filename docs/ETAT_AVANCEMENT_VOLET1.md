@@ -43,9 +43,31 @@ Toutes les commandes batch s'exécutent avec `-e SPARK_MODE=local` pendant que l
 pipeline tourne : avec 2 Go de heap sur le worker, un job en mode standalone attendrait
 des ressources.
 
+## Séance du 02/12/2026 (soir) : vérifié
+
+| Étape | Résultat |
+|---|---|
+| Redémarrage après 19 h d'arrêt | Docker Desktop 4.69.0 plantait au démarrage à cause de sockets laissés dans `%LOCALAPPDATA%`. Corrigé sans perte : dossiers renommés, volumes intacts (procédure dans `volet1/exploitation.md`). Producteur reparti **exactement à son curseur** (`lag_s` = 69 000 s), pipeline relancé automatiquement |
+| Volumétrie (point 3) | `docs/volet1/volumetrie.md` écrit. Sur 3 heures d'événements complètes : **392,5 évt/s**, 641 o par message, 21,75 Go/jour bruts. Kafka zstd ×3,08 (≈ 7,1 Go/jour), Bronze ≈ 10 Go/jour, Silver ≈ 13 Go/jour (avant `optimize`) |
+| Latence (point 3) | mesurée sur les données écrites en direct : Jetstream → Silver **p50 64 à 80 s, p95 92 à 108 s** selon la table ; producteur 0,2 s |
+| Taux de rejet (point 4) | `qualite.md` complété : **0,137 %** sur 5,56 M lignes, presque tout en `created_at_not_future` ; GX = Spark sur les 7 040 résultats |
+| `bin/job volumetry` | **Bug corrigé** : l'heure de bord était écartée même quand `--to` tombe pile sur une heure couverte par les données |
+| `bin/job reconcile` | **Bug corrigé** : course entre les comptages quand Silver écrit en même temps (+1,6 % artificiel sur les likes). Après correction, **écart 0,0 % sur les 5 topics en plein rattrapage** |
+| Test de bout en bout (point 5), à mi-rattrapage | `bronze-check` : 15 partitions, 0 trou, 0 doublon. `reconcile` : 6 153 489 lignes Bronze = 15 056 doublons + 6 129 948 Silver + 8 485 quarantaine |
+| MLlib + numpy 2.2.6 | vérifié dans l'image (données synthétiques) : LogisticRegression, GBTClassifier, PR-AUC OK. Thrift Server présent dans l'image, jamais démarré |
+| Amorçage d'historique | `README.md` §2 bis : curseur à « maintenant − 30 h » sur un PC neuf, testé sur un volume jetable |
+| Prompt volet 2 (point 6) | `docs/handoff/PROMPT_VOLET2_RAMZI.md` écrit et relu |
+
+Les batchs ont tourné dans un conteneur séparé (`docker run … bluebuzz/spark…`,
+commande dans `volumetrie.md` §8). Le conteneur `spark-master`, qui héberge le pipeline,
+n'avait plus que ≈ 800 Mo de marge.
+
 ## Reste à faire
 
-Les points 1 et 2 ci-dessous sont **faits** (voir la section précédente).
+Les points 1 et 2 ci-dessous sont **faits** (section « Reprise sur le second PC »).
+Les points 3, 4 et 6 sont **faits** (section « Séance du 02/12 »). Le point 5 est fait
+à mi-rattrapage. Il reste à relancer `bronze-check` + `reconcile` une fois le producteur
+revenu au temps réel, et `bin/job volumetry` sans `--to` pour un profil sur 24 h.
 
 **Arrêt du 02/12/2026, 00:05 UTC** (PC éteint, `bin/stream stop pipeline` puis
 `docker compose stop` ; les volumes sont conservés). La mesure de 3 h
@@ -84,8 +106,15 @@ rattrapées sont donc comptées, la coupure ne fausse pas cette mesure.
 - **`data/sample/` n'est PAS poussé sur GitHub** (189 Mo de données personnelles réelles :
   DID et textes). Il faut le copier à la main (clé USB, Drive privé) ou décider
   explicitement de le versionner (Git LFS ou dépôt privé).
-- **Clé HMAC** : `.env` n'est pas versionné. Réutiliser la même `PSEUDO_HMAC_KEY` sur
-  le nouveau PC et dans toute l'équipe, sinon les pseudonymes changent.
+- **Clé HMAC** : `.env` n'est pas versionné. Sur un PC qui repart de zéro, une clé
+  neuve suffit (`scripts/init_env.py`). Pour comparer des tables Silver/Gold entre
+  machines, toute l'équipe doit partager la même `PSEUDO_HMAC_KEY` (`--hmac-key`).
+- **Espace disque** : ≈ 30 Go/jour au total (Kafka + Bronze + Silver, voir
+  `volet1/volumetrie.md`). Le 02/12, il ne restait que ≈ 49 Go libres sur C:. Ne pas
+  laisser la stack tourner plusieurs jours sans surveiller.
+- **Docker Desktop (Windows)** : après un arrêt du PC, il peut planter au démarrage
+  (sockets orphelins). **Ne jamais cliquer « Reset to factory defaults »**, qui efface
+  les volumes. La procédure est dans `volet1/exploitation.md`.
 - `has_media` ne compte pas `app.bsky.embed.gallery` (0,4 % des posts, découvert après
   coup). Contournement pour le volet 2 : `has_media OR embed_type = 'app.bsky.embed.gallery'`.
 - Les likes et reposts ont un champ `via` (14 % / 23 %), le repost par lequel l'objet a
