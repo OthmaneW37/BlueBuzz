@@ -53,6 +53,25 @@ docker compose ps                    # kafka et metastore-db doivent être "heal
   (`AUTOSTART_STREAMS=pipeline`). État : `docker compose exec spark-master bin/stream status`.
   UI Spark : http://localhost:8081 (master) et http://localhost:4040 (application).
 
+### 2 bis. Facultatif : récupérer jusqu'à ~30 h d'historique sur un PC neuf
+
+Sans curseur enregistré, le producteur démarre au temps réel. Jetstream conserve environ
+36 h d'historique. **Avant le tout premier démarrage du producteur**, on peut écrire un
+curseur dans le passé : le producteur rattrape alors depuis ce point.
+
+```bash
+docker compose build producer
+docker compose run --rm --no-deps --entrypoint python producer -c "import json,time; json.dump({'time_us': int((time.time()-30*3600)*1e6)}, open('/state/cursor.json','w'))"
+docker compose up -d
+```
+
+- Testé le 02/12/2026 : le fichier écrit est relu par `CursorStore.load()`.
+- La reprise depuis un curseur ancien est le mécanisme normal après une coupure (19 h
+  rattrapées le 02/12).
+- **Coûts** :
+  - le rattrapage tourne à environ 3 fois le temps réel, donc environ 10 h pour 30 h ;
+  - environ 30 Go de disque par jour de données (voir `docs/volet1/volumetrie.md`).
+
 ### 3. Vérifier que les tables se remplissent
 
 Le premier lot Silver est écrit 2 à 5 minutes après le démarrage.
@@ -107,7 +126,7 @@ docker compose stop producer
 ### 6. Tests
 
 ```bash
-.venv/Scripts/python -m pytest                               # 28 tests hors Spark (routage, curseur, pseudonymisation)
+.venv/Scripts/python -m pytest                               # 31 tests hors Spark (routage, curseur, pseudonymisation, échantillon)
 docker compose exec spark-master bin/test-spark              # 11 tests Spark (transformations, GX, jointure, suppressions)
 ```
 
