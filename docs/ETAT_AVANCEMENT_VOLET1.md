@@ -47,6 +47,15 @@ des ressources.
 
 Les points 1 et 2 ci-dessous sont **faits** (voir la section précédente).
 
+**Arrêt du 02/12/2026, 00:05 UTC** (PC éteint, `bin/stream stop pipeline` puis
+`docker compose stop` ; les volumes sont conservés). La mesure de 3 h
+(`measure_volume.py`) a été interrompue après environ 1 h 10 ; elle n'écrit son rapport
+qu'à la fin, donc il faut la relancer. Pour reprendre : `docker compose up -d` (le
+producteur rattrape depuis son curseur, tant que l'arrêt dure moins de ~36 h, la
+fenêtre rejouable de Jetstream), attendre la fin du rattrapage, puis reprendre au
+point 3. `bin/job volumetry` compte par heure d'événement dans Bronze : les heures
+rattrapées sont donc comptées, la coupure ne fausse pas cette mesure.
+
 1. Sur le nouveau PC : `docker compose build && docker compose up -d`, puis vérifier
    que le pipeline tourne. Les volumes Docker ne sont pas transférés : Kafka, Bronze et
    Silver repartent de zéro. L'échantillon `data/sample/` permet de réinjecter une heure
