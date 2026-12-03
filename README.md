@@ -49,28 +49,36 @@ docker compose ps                    # kafka et metastore-db doivent être "heal
 - Le **producteur** se connecte à Jetstream et écrit dans Kafka (`bsky.*`). Pour le
   vérifier : `curl http://localhost:9108/metrics` (`bluebuzz_producer_events_total`) ou
   kafka-ui sur http://localhost:8080.
+- **Taille du jeu de données (mode académique, par défaut)** : `SAMPLE_PCT=10` (10 % des
+  comptes, avec tous les likes et reposts reçus par leurs posts) et `CAPTURE_HOURS=12`
+  (12 h d'événements, puis le producteur se met au repos : « capture terminée » dans
+  `docker logs producer`). Soit environ 200 000 posts, 1,2 M likes et **≈ 1,7 Go** au
+  total. Tout le réseau en continu (`SAMPLE_PCT=100`, `CAPTURE_HOURS=` vide) écrit
+  ≈ 28 Go par jour : à éviter sur un portable. Détails :
+  [`exploitation.md`](docs/volet1/exploitation.md#taille-du-jeu-de-données-mode-académique).
 - **Bronze et Silver** démarrent automatiquement environ 45 s après `spark-master`
   (`AUTOSTART_STREAMS=pipeline`). État : `docker compose exec spark-master bin/stream status`.
   UI Spark : http://localhost:8081 (master) et http://localhost:4040 (application).
 
-### 2 bis. Facultatif : récupérer jusqu'à ~30 h d'historique sur un PC neuf
+### 2 bis. Conseillé sur un PC neuf : capturer 12 h d'historique sans attendre 12 h
 
-Sans curseur enregistré, le producteur démarre au temps réel. Jetstream conserve environ
-36 h d'historique. **Avant le tout premier démarrage du producteur**, on peut écrire un
-curseur dans le passé : le producteur rattrape alors depuis ce point.
+Sans curseur enregistré, le producteur démarre au temps réel : la capture de 12 h prend
+alors 12 h. Jetstream conserve environ 36 h d'historique. **Avant le tout premier
+démarrage du producteur**, on peut écrire un curseur 13 h dans le passé : le producteur
+capture alors une fenêtre de 12 h **déjà écoulée**, à la vitesse du rattrapage, puis se
+met au repos.
 
 ```bash
 docker compose build producer
-docker compose run --rm --no-deps --entrypoint python producer -c "import json,time; json.dump({'time_us': int((time.time()-30*3600)*1e6)}, open('/state/cursor.json','w'))"
+docker compose run --rm --no-deps --entrypoint python producer -c "import json,time; json.dump({'time_us': int((time.time()-13*3600)*1e6)}, open('/state/cursor.json','w'))"
 docker compose up -d
 ```
 
-- Testé le 02/12/2026 : le fichier écrit est relu par `CursorStore.load()`.
-- La reprise depuis un curseur ancien est le mécanisme normal après une coupure (19 h
-  rattrapées le 02/12).
-- **Coûts** :
-  - le rattrapage tourne à environ 3 fois le temps réel, donc environ 10 h pour 30 h ;
-  - environ 30 Go de disque par jour de données (voir `docs/volet1/volumetrie.md`).
+- Testé le 02/12/2026 : le fichier écrit est relu par `CursorStore.load()`. La fin de
+  fenêtre de capture part de ce curseur.
+- Durée : elle dépend du débit servi par Jetstream (11 000 à 14 000 évt/s mesurés le
+  03/12, 700 à 4 500 le 02/12), soit de 20 min à quelques heures pour 12 h.
+- Garder `CAPTURE_HOURS` inférieur à environ 30 h (historique de Jetstream).
 
 ### 3. Vérifier que les tables se remplissent
 
@@ -114,7 +122,7 @@ un nouveau PC :
   `.venv/Scripts/python scripts/capture_sample.py --start 2026-11-30T17:00:00Z --end 2026-11-30T18:00:00Z`.
   Au-delà, capturer une heure plus récente avec les mêmes options ;
 - **export depuis Kafka** avec `scripts/export_sample.py` tant que les messages y
-  sont (rétention 7 jours).
+  sont (rétention 24 h).
 
 ```bash
 python -m venv .venv && .venv/Scripts/pip install -r requirements-dev.txt   # (Linux/macOS : .venv/bin/pip)
@@ -126,8 +134,8 @@ docker compose stop producer
 ### 6. Tests
 
 ```bash
-.venv/Scripts/python -m pytest                               # 31 tests hors Spark (routage, curseur, pseudonymisation, échantillon)
-docker compose exec spark-master bin/test-spark              # 11 tests Spark (transformations, GX, jointure, suppressions)
+.venv/Scripts/python -m pytest                               # 34 tests hors Spark (routage, échantillonnage, capture, curseur, pseudonymisation, échantillon)
+docker compose exec spark-master bin/test-spark              # 13 tests Spark (transformations, GX, jointure, suppressions, rattrapage, backfill)
 ```
 
 ### Arrêt

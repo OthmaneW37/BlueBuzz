@@ -62,12 +62,29 @@ Les batchs ont tourné dans un conteneur séparé (`docker run … bluebuzz/spar
 commande dans `volumetrie.md` §8). Le conteneur `spark-master`, qui héberge le pipeline,
 n'avait plus que ≈ 800 Mo de marge.
 
+## Séance du 03/12/2026 : vérifié
+
+| Étape | Résultat |
+|---|---|
+| Relance après 21 h d'arrêt (08:02 UTC) | Docker Desktop reparti sans incident ; producteur repris à son curseur (02/12 10:49), rattrapage à 11 000-14 000 évt/s, temps réel à 08:37 ; Bronze à jour à 09:20, Silver à 09:59 |
+| `bronze-check` (point 5, final) | 43 332 035 lignes, 15 partitions, **0 trou, 0 doublon** |
+| `reconcile` (point 5, final) | **−34,4 %** : 14 928 590 lignes écartées par le watermark du dédoublonnage pendant le rattrapage (cause et correctif : `volet1/exploitation.md`, incidents). Heures d'événement touchées : 02/12 16:00 → 03/12 08:00 UTC. Rien n'est perdu dans Bronze |
+| Correctif du dédoublonnage | watermark sur `bronze_ts` au lieu de `time_us` ; test `test_dedup_watermark_survives_catchup_skew` (échoue sans le correctif) ; pipeline relancé sur son checkpoint, 0 ligne écartée ensuite |
+| `bin/job backfill` | écrit et testé (`test_backfill_fills_only_missing_events`) ; **non lancé** sur les 15 M lignes (≈ 6 Go) pour garder une taille académique |
+| Volumétrie 35 h (point 3) | 335,5 évt/s en moyenne (≈ 29 M/jour), cycle quotidien de 0,81 à 1,57 M événements par heure, aucune heure vide (`volumetrie.md` §2) |
+| Mode académique | disque C: à 11 Go libres. Producteur 1.1.0 : `SAMPLE_PCT=10` (12,1 % des octets mesurés sur l'heure réelle de `data/sample/`) et `CAPTURE_HOURS=12`, testés contre un Kafka jetable ; rétention Kafka 24 h + rotation 6 h (configuration vérifiée). Le producteur est **arrêté** sur ce PC |
+| Tests | 34 hors Spark, 13 Spark : tous verts |
+
 ## Reste à faire
 
-Les points 1 et 2 ci-dessous sont **faits** (section « Reprise sur le second PC »).
-Les points 3, 4 et 6 sont **faits** (section « Séance du 02/12 »). Le point 5 est fait
-à mi-rattrapage. Il reste à relancer `bronze-check` + `reconcile` une fois le producteur
-revenu au temps réel, et `bin/job volumetry` sans `--to` pour un profil sur 24 h.
+Les points 1 à 6 ci-dessous sont **faits** (sections précédentes). Le point 5 a révélé
+l'incident du 03/12, corrigé ; Silver reste incomplet sur ce PC pour la fenêtre
+indiquée (reconstituable avec `bin/job backfill`, à décider).
+
+- Facultatif, avec confirmation (suppression) : libérer l'espace de ce PC. Kafka (8 Go)
+  ne sera purgé qu'à la prochaine rotation de segments, donc à la prochaine écriture.
+  Repartir de zéro en mode académique libérerait ≈ 33 Go dans la VM ; il faut ensuite
+  compacter `docker_data.vhdx` pour rendre la place à Windows.
 
 **Arrêt du 02/12/2026, 00:05 UTC** (PC éteint, `bin/stream stop pipeline` puis
 `docker compose stop` ; les volumes sont conservés). La mesure de 3 h
@@ -109,9 +126,9 @@ rattrapées sont donc comptées, la coupure ne fausse pas cette mesure.
 - **Clé HMAC** : `.env` n'est pas versionné. Sur un PC qui repart de zéro, une clé
   neuve suffit (`scripts/init_env.py`). Pour comparer des tables Silver/Gold entre
   machines, toute l'équipe doit partager la même `PSEUDO_HMAC_KEY` (`--hmac-key`).
-- **Espace disque** : ≈ 30 Go/jour au total (Kafka + Bronze + Silver, voir
-  `volet1/volumetrie.md`). Le 02/12, il ne restait que ≈ 49 Go libres sur C:. Ne pas
-  laisser la stack tourner plusieurs jours sans surveiller.
+- **Espace disque** : réseau entier ≈ 28-30 Go/jour (Kafka + Bronze + Silver, voir
+  `volet1/volumetrie.md`) ; le 03/12, il ne restait que 11 Go libres sur C:. D'où le
+  **mode académique par défaut** (10 % des comptes, 12 h, ≈ 1,7 Go au total).
 - **Docker Desktop (Windows)** : après un arrêt du PC, il peut planter au démarrage
   (sockets orphelins). **Ne jamais cliquer « Reset to factory defaults »**, qui efface
   les volumes. La procédure est dans `volet1/exploitation.md`.

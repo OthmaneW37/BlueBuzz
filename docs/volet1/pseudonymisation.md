@@ -61,7 +61,7 @@ Code : `bluebuzz/pseudo.py` (référence Python), `bluebuzz/silver/transform.py`
 
 - **Kafka** et **`bronze.events`** contiennent les messages **bruts** (DID en clair,
   textes), comme l'exige « Bronze = données brutes sans perte ». Il faut les traiter
-  comme des données personnelles : rétention (7 jours pour Kafka ; à définir pour Bronze
+  comme des données personnelles : rétention (24 h pour Kafka ; à définir pour Bronze
   par le volet 3), accès restreint.
 - **`text`** dans `silver.posts` : texte libre, qui peut contenir des `@handles`, des
   noms ou des liens. Les facettes `#mention` (qui contiennent des DID) ne sont **pas**

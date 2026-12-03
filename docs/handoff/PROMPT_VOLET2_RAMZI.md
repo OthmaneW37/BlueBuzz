@@ -55,9 +55,18 @@ Tout ce qui suit a été exécuté et mesuré sur la stack du dépôt. Les preuv
 **Données**
 - Le producteur lit Jetstream (posts, likes, reposts, follows, et les suppressions de
   ces 4 collections) et écrit dans 5 topics Kafka `bsky.*` (zstd, `acks=all`,
-  idempotent, rétention 7 jours). Il reprend à son curseur après une coupure
-  (reprise vérifiée après des arrêts de 2 h, 10 h et 19 h, avec un rattrapage complet
-  pour les deux premiers).
+  idempotent, rétention 24 h). Il reprend à son curseur après une coupure
+  (reprise vérifiée après des arrêts de 2 h, 10 h, 19 h et 21 h).
+- **Mode académique par défaut** (03/12) : `SAMPLE_PCT=10` (10 % des comptes, par
+  hachage du DID, identique sur tous les PC) et `CAPTURE_HOURS=12` (12 h d'événements,
+  puis le producteur se met au repos). Conséquences pour toi :
+  - chaque post gardé a ses **likes et reposts complets** (gardés selon l'auteur du
+    post visé, quel que soit l'auteur du like) ;
+  - les **réponses et citations** suivent leur propre auteur : celles reçues par un post
+    ne sont qu'un échantillon d'environ 10 %. Fonde plutôt l'engagement (et le label) sur
+    likes + reposts, ou documente ce biais ;
+  - les comptages globaux (posts par heure, etc.) valent environ 10 % du réseau.
+  Détails et mesures : `docs/volet1/exploitation.md`, section « Taille du jeu de données ».
 - `bronze.events` : copie brute de Kafka (exactement une fois, vérifié par
   `bin/job bronze-check` : 0 trou, 0 doublon). **DID en clair : ne pas l'utiliser.**
 - 5 tables **Silver** : `silver.posts`, `silver.likes`, `silver.reposts`,
@@ -67,6 +76,13 @@ Tout ce qui suit a été exécuté et mesuré sur la stack du dépôt. Les preuv
   vont dans `quarantine.*`, les statistiques dans `quality.*`.
 - `bin/job reconcile` : Bronze = Silver + quarantaine + doublons (écart mesuré 0,0 %,
   y compris pendant l'écriture continue).
+- **Incident du 03/12, corrigé** : pendant un rattrapage rapide, le dédoublonnage
+  (watermark sur l'heure d'événement) a écarté 14,9 M lignes. Le watermark porte
+  désormais sur `bronze_ts` (test de non-régression). Sur le PC d'Othmane, Silver est
+  **incomplet** pour les heures d'événement du 02/12 16:00 au 03/12 08:00 UTC ; il est
+  complet du 01/12 22:00 au 02/12 15:00. Sur un PC neuf, rien de tout ça ne te concerne.
+  Si tu dois reconstituer une fenêtre : `bin/job backfill` (voir
+  `docs/volet1/exploitation.md`).
 - Taux de rejet : 0,137 % (5,56 M lignes, voir `docs/volet1/qualite.md`). Il s'agit
   presque uniquement de `created_at` en avance de plus de 10 min sur `event_ts`
   (horloge client).
@@ -85,9 +101,10 @@ Tout ce qui suit a été exécuté et mesuré sur la stack du dépôt. Les preuv
   | deletes | 15 |
 
   Le débit varie selon l'heure : 380 à 430 évt/s observés.
-- **Stockage par jour** : Kafka (zstd, ×3,1) ≈ 7 Go/jour, avec 7 jours de rétention ;
-  Bronze ≈ 10 Go/jour ; Silver ≈ 13 Go/jour (avant `optimize`). **Le disque se remplit
-  vite** : prévois l'espace de Gold et surveille le disque.
+- **Stockage, réseau entier** : Kafka (zstd, ×3,1) ≈ 7 Go/jour ; Bronze ≈ 8-10 Go/jour ;
+  Silver ≈ 13 Go/jour (avant `optimize`). C'est trop pour un portable : d'où le mode
+  académique (10 % des comptes, 12 h), **≈ 1,7 Go au total**. Les débits ci-dessus sont
+  ceux du réseau entier (avant échantillonnage).
 - **Latence Jetstream → Silver** (en direct) : médiane 64 à 80 s, p95 92 à 108 s, p99
   103 à 163 s selon la table. Les likes des 10 premières minutes d'un post sont donc
   tous dans Silver environ 12 min après sa création. Un scoring à T+10 doit tenir
@@ -139,14 +156,15 @@ likes_10min = (likes.alias("l")
   `tests/`, lancés par `pytest` ;
 - documentation dans `docs/volet2/` ; mesures brutes dans `docs/volet2/mesures/`.
 
-**Avoir assez de données** : sur un PC neuf, Kafka, Bronze et Silver sont vides. Un
-label à H+1 avec un split temporel demande plusieurs heures, idéalement plusieurs
-jours. L'échantillon `data/sample/` (1 h) ne suffit pas pour entraîner : il sert aux
-tests et au plan B. Deux moyens :
-- laisser tourner la stack ;
-- **avant le premier démarrage du producteur**, amorcer environ 30 h d'historique
-  (`README.md`, §2 bis), au prix d'environ 10 h de rattrapage et d'environ 30 Go de
-  disque par jour de données.
+**Avoir assez de données** : sur un PC neuf, Kafka, Bronze et Silver sont vides. Suis
+le `README.md`, §2 bis : **avant le premier démarrage du producteur**, écris un curseur
+13 h dans le passé. Le producteur capture alors 12 h déjà écoulées (10 % des comptes,
+≈ 200 000 posts, ≈ 1,2 M likes, ≈ 1,7 Go) à la vitesse du rattrapage, puis se met au
+repos. C'est assez pour un label « top 1 % à H+1 » (≈ 2 000 positifs par 200 000 posts
+observés 1 h) et un split temporel (par exemple 8 h d'entraînement, 3 h de test).
+L'échantillon `data/sample/` (1 h, réseau entier) sert aux tests et au plan B, pas à
+l'entraînement. Ne repasse au réseau entier (`SAMPLE_PCT=100`) qu'en connaissance de
+cause : ≈ 28 Go par jour.
 
 1. **Gold `post_engagement`** : pour chaque post créé, l'engagement à T+5, T+10, T+30
    et T+60 min (likes, reposts, réponses, citations), calculé sur `event_ts`.

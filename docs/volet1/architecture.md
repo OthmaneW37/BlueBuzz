@@ -13,7 +13,7 @@ flowchart LR
         P["ingestion/producer.py<br/>routage + curseur sans trou<br/>/metrics :9108"]
         CUR[("volume producer-state<br/>cursor.json")]
     end
-    subgraph K["Kafka 3.8.0 (KRaft, 1 broker, rétention 168 h)"]
+    subgraph K["Kafka 3.8.0 (KRaft, 1 broker, rétention 24 h)"]
         T1["bsky.posts"]; T2["bsky.likes"]; T3["bsky.reposts"]
         T4["bsky.follows"]; T5["bsky.deletes"]; DLQ["bsky.dlq"]
     end
@@ -45,7 +45,7 @@ flowchart LR
 
 ```mermaid
 flowchart TD
-    A["flux Delta bronze.events<br/>maxBytesPerTrigger 64 Mo"] --> D["dropDuplicatesWithinWatermark<br/>clé (did, collection, rkey, opération, rev)<br/>watermark 15 min, état RocksDB"]
+    A["flux Delta bronze.events<br/>maxBytesPerTrigger 64 Mo"] --> D["dropDuplicatesWithinWatermark<br/>clé (did, collection, rkey, opération, rev)<br/>watermark 15 min sur bronze_ts, état RocksDB"]
     D --> FB["foreachBatch (lot n)"]
     FB --> E1["par entité : from_json (schéma explicite)<br/>typage, champs de nettoyage"]
     E1 --> E2["dédoublonnage dans le lot"]
@@ -60,9 +60,9 @@ flowchart TD
 
 | Service | Image | Rôle | Ports hôte |
 |---|---|---|---|
-| `kafka` | `apache/kafka:3.8.0` | journal Kappa, KRaft, 3 partitions par topic, rétention 168 h | 9092 (`localhost:9092`) ; interne `kafka:29092` |
+| `kafka` | `apache/kafka:3.8.0` | journal Kappa, KRaft, 3 partitions par topic, rétention 24 h, rotation des segments 6 h | 9092 (`localhost:9092`) ; interne `kafka:29092` |
 | `kafka-ui` | `provectuslabs/kafka-ui:v0.7.2` | consultation des topics | 8080 |
-| `producer` | `bluebuzz/producer:1.0.0` (`python:3.13.5-slim-bookworm`) | Jetstream → Kafka | 9108 (`/metrics`) |
+| `producer` | `bluebuzz/producer:1.1.0` (`python:3.13.5-slim-bookworm`) | Jetstream → Kafka (échantillonnage `SAMPLE_PCT`, capture bornée `CAPTURE_HOURS`) | 9108 (`/metrics`) |
 | `metastore-db` | `postgres:18.6-alpine` | base du metastore Hive (catalogue Spark persistant) | aucun |
 | `spark-master` | `bluebuzz/spark:3.5.10-delta3.3.3` | master standalone + drivers des jobs | 8081 (UI master), 4040-4042 (UI des applis) |
 | `spark-worker` | même image | exécuteurs | 8082 (UI worker) |

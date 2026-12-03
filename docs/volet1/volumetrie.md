@@ -41,8 +41,26 @@ compression) restent valables.
 - Le débit varie avec l'heure. Événements par heure : 1 519 866 (23:00), 1 385 933
   (00:00), 1 332 915 (01:00). Au premier PC, l'heure du 30/11 17:00-18:00 UTC en
   comptait 1 540 952, et le débit en direct se situait entre 380 et 430 évt/s. Ces
-  3 heures de nuit (UTC) se situent dans le bas de la fourchette. Un profil sur 24 h
-  reste à mesurer : `bin/job volumetry` sans `--to`, une fois le rattrapage terminé.
+  3 heures de nuit (UTC) se situent plutôt dans le haut de la journée (voir ci-dessous).
+
+**Profil sur 35 heures complètes** (01/12 23:00 → 03/12 09:00 UTC, mesuré le 03/12,
+`mesures/volumetrie_bronze_20261203T1021.*`) : 42 279 040 événements, sans aucune heure
+vide malgré deux coupures (19 h et 21 h) rattrapées depuis le curseur.
+
+| Topic | évt/s (moyenne 35 h) |
+|---|---:|
+| bsky.likes | 227,6 |
+| bsky.posts | 39,6 |
+| bsky.reposts | 35,1 |
+| bsky.follows | 19,6 |
+| bsky.deletes | 13,6 |
+| **Total** | **335,5**, soit **≈ 29 M événements par jour** |
+
+Le cycle quotidien est net : maximum ≈ 1,57 M événements par heure (16:00-21:00 UTC,
+après-midi aux États-Unis), minimum ≈ 0,81 M (09:00 UTC), soit un rapport d'environ 2.
+Les 3 heures du tableau ci-dessus (23:00-02:00 UTC) sont au-dessus de la moyenne ; les
+valeurs par jour de ce document, calculées sur 392,5 évt/s, sont donc des **majorants**
+d'environ 17 %.
 
 ## 3. Compression Kafka (zstd, côté producteur)
 
@@ -67,7 +85,7 @@ environ 2,9 fois le temps réel. Il ne s'agit pas du débit du réseau.
 | Couche | Taille unitaire mesurée | Go/jour | Remarque |
 |---|---|---:|---|
 | JSON brut (référence) | 641 o/évt | 21,8 | n'est stocké nulle part tel quel |
-| Kafka (zstd) | 21,75 / 3,08 | **≈ 7,1** | rétention 7 jours → **≈ 50 Go** en régime établi |
+| Kafka (zstd) | 21,75 / 3,08 | **≈ 7,1** | rétention 24 h depuis le 03/12 (7 jours avant : ≈ 50 Go en régime établi) |
 | Bronze Delta (Parquet) | 295,2 o/ligne (1,72 Go pour 5 827 279 lignes) | **≈ 10,0** | conservé sans limite (rétention : volet 3) |
 | Silver Delta (5 tables) | 387,2 o/ligne (2,23 Go pour 5 760 144 lignes) | **≈ 13,1** | mesuré **avant** `optimize` (929 fichiers par table) |
 
@@ -92,9 +110,13 @@ Détail Silver (lignes des 3 heures du §2, taille par ligne sur toute la table)
   démarrage, et Kafka se stabilise vers 50 Go après 7 jours. Le 02/12 au soir, le
   disque C: du second PC n'avait plus que **≈ 49 Go libres**, et le disque virtuel de
   Docker occupait 29 Go (images 15,9 Go, volumes 9,8 Go, cache de build 7,5 Go). **Ne
-  pas laisser la stack tourner plusieurs jours sans surveiller l'espace disque.** Pour
-  une démonstration courte, on peut réduire la rétention Kafka (`retention.ms` des
-  topics) : à décider avec le volet 3, qui gère rétention et `VACUUM`.
+  pas laisser la stack tourner plusieurs jours sans surveiller l'espace disque.** Le
+  03/12, après 35 h de données, C: n'avait plus que 11 Go libres (`docker_data.vhdx` à
+  78 Go ; dans la VM : Kafka 8,2 Go, Bronze 13 Go, Silver 11 Go).
+- **Décision du 03/12 : mode académique par défaut** (`exploitation.md`, section
+  « Taille du jeu de données ») : 10 % des comptes (12,1 % des octets mesurés) pendant
+  12 h, soit **≈ 1,7 Go au total**, et rétention Kafka de 24 h avec rotation des
+  segments toutes les 6 h. Les mesures de ce document restent celles du réseau entier.
 
 ## 5. Latence de bout en bout (Jetstream → Silver)
 

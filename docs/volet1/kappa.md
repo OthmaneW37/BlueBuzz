@@ -2,7 +2,8 @@
 
 ## Principe
 
-Kafka (rétention 168 h) est le **journal de référence**. Pour changer la logique de
+Kafka (rétention 24 h depuis le 03/12, 168 h auparavant ; réglable par
+`KAFKA_RETENTION_HOURS`) est le **journal de référence**. Pour changer la logique de
 Silver, on ne modifie pas les tables existantes : on **rejoue le journal** avec la
 nouvelle logique, vers de nouvelles tables, avec un nouveau checkpoint. On compare
 ensuite, puis on bascule (ou non) les consommateurs.
@@ -82,11 +83,17 @@ français, ni en japonais. Les enregistrements antidatés de plus de 24 h sont r
 
 ## Limites
 
-- **Fenêtre = rétention Kafka (168 h).** Au-delà, les messages ont disparu de Kafka et
-  le rejeu Kappa est impossible. Bronze les contient encore : un retraitement depuis
-  Bronze reste possible, mais ce n'est plus du Kappa « pur ». Un consommateur arrêté
-  plus de 7 jours perd des données (Bronze échoue alors visiblement, grâce à
-  `failOnDataLoss=true`).
+- **Fenêtre = rétention Kafka (24 h en mode académique).** Au-delà, les messages ont
+  disparu de Kafka et le rejeu Kappa est impossible. Bronze les contient encore : un
+  retraitement depuis Bronze reste possible (`bin/job backfill`), mais ce n'est plus du
+  Kappa « pur ». Un consommateur arrêté plus longtemps que la rétention perd des
+  données (Bronze échoue alors visiblement, grâce à `failOnDataLoss=true`). La démo
+  ci-dessus a été faite le 01/12 avec 168 h de rétention.
+- **Rejeu en flux et watermark** : le mode flux (`--from` seul) relit Kafka avec un
+  arriéré, comme un rattrapage. Jusqu'au 03/12, le watermark du dédoublonnage portait
+  sur l'heure d'événement et pouvait écarter des lignes valides dans ce cas (incident
+  du 03/12, `exploitation.md`). Il porte maintenant sur `bronze_ts`. Le mode fenêtre
+  bornée, utilisé pour la démo, dédoublonne en batch et n'était pas concerné.
 - **Durée** : à 1 640 évt/s sur ce portable, rejouer 7 jours (≈ 35 M évt/jour, voir
   `volumetrie.md`) prendrait 245 M / 1 640 ≈ 41,5 h, soit environ 1,7 jour, à condition
   de suspendre le pipeline v1. La durée est proportionnelle au volume rejoué. Sur un

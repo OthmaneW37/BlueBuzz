@@ -64,7 +64,7 @@ Vérifié par `bin/job bronze-check` sur 6 837 903 lignes et 15 partitions (0 tr
 0 doublon, chaque partition commence à l'offset 0 de Kafka).
 
 **Limite** : la garantie vaut tant que les offsets lus sont encore dans Kafka. Si Bronze
-est arrêté plus longtemps que la rétention (168 h), `failOnDataLoss=true` fait échouer
+est arrêté plus longtemps que la rétention (24 h depuis le 03/12, 168 h auparavant), `failOnDataLoss=true` fait échouer
 le job de façon visible au lieu de perdre silencieusement des données.
 
 ## Silver : choix
