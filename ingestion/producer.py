@@ -5,7 +5,10 @@ Configuration par variables d'environnement (voir .env.example) :
     JETSTREAM_COLLECTIONS    liste séparée par des virgules
     KAFKA_BOOTSTRAP_SERVERS  kafka:29092 (conteneur) | localhost:9092 (hôte)
     LANG_FILTER              ex. "fr,en" (vide = pas de filtre ; posts seulement)
+    SAMPLE_PCT               % de comptes gardés (100 = tout ; 10 = mode académique), voir routing
+    CAPTURE_HOURS            heures d'événements à ingérer puis repos (vide = en continu)
     CURSOR_FILE              /state/cursor.json
+    CAPTURE_FILE             /state/capture.json (fin de la fenêtre de capture)
     CURSOR_REWIND_S          recul à la reprise (s), défaut 1
     METRICS_PORT             9108
     SOURCE_NAME              jetstream2.us-east
@@ -29,6 +32,7 @@ from confluent_kafka import KafkaException, Producer
 from confluent_kafka.admin import AdminClient, NewTopic
 from prometheus_client import Counter, Gauge, start_http_server
 
+from ingestion.capture import CaptureWindow
 from ingestion.cursor import CursorStore, DeliveryTracker
 from ingestion.routing import (ALL_TOPICS, DLQ_TOPIC, INVALID, ROUTED,
                                dlq_envelope, enrich, route)
@@ -44,7 +48,10 @@ COLLECTIONS = [c.strip() for c in ENV(
 ).split(",") if c.strip()]
 BOOTSTRAP = ENV("KAFKA_BOOTSTRAP_SERVERS", "localhost:9092")
 LANG_FILTER = frozenset(l.strip() for l in ENV("LANG_FILTER", "").split(",") if l.strip()) or None
+SAMPLE_PCT = float(ENV("SAMPLE_PCT", "") or 100)
+CAPTURE_HOURS = float(ENV("CAPTURE_HOURS", "") or 0) or None
 CURSOR_FILE = ENV("CURSOR_FILE", "state/cursor.json")
+CAPTURE_FILE = ENV("CAPTURE_FILE", os.path.join(os.path.dirname(CURSOR_FILE) or ".", "capture.json"))
 CURSOR_REWIND_US = int(float(ENV("CURSOR_REWIND_S", "1")) * 1_000_000)
 CURSOR_SAVE_EVERY_S = float(ENV("CURSOR_SAVE_EVERY_S", "2"))
 METRICS_PORT = int(ENV("METRICS_PORT", "9108"))
@@ -106,6 +113,8 @@ class Ingestor:
         })
         self.tracker = DeliveryTracker()
         self.store = CursorStore(CURSOR_FILE)
+        self.capture = CaptureWindow(CAPTURE_FILE, CAPTURE_HOURS)
+        self.capture_done = False
         self.stop = asyncio.Event()
         self.window_counts: dict[str, int] = {}
         self.window_start = time.time()
@@ -151,10 +160,13 @@ class Ingestor:
     # ---- Traitement d'un message ----------------------------------------- #
     def handle(self, raw: str) -> None:
         now = time.time()
-        d = route(raw, LANG_FILTER)
+        d = route(raw, LANG_FILTER, SAMPLE_PCT)
         evt = d.event or {}
         t_us = evt.get("time_us")
         if isinstance(t_us, int):
+            if self.capture.reached(t_us):      # fin de la fenêtre : rien au-delà
+                self.capture_done = True
+                return
             self.last_lag = max(0.0, now - t_us / 1e6)
             M_LAG.set(self.last_lag)
             M_LAST_TIME.set(t_us / 1e6)
@@ -234,8 +246,15 @@ class Ingestor:
                         self.handle(raw)
                         if self.tracker.failed:
                             raise RuntimeError("échec de livraison Kafka : reprise au curseur sûr")
-                        if self.stop.is_set():
+                        if self.stop.is_set() or self.capture_done:
                             break
+                if self.capture_done:
+                    self.producer.flush(30)
+                    jlog(logging.INFO, "capture terminée : producteur au repos",
+                         capture_hours=CAPTURE_HOURS, end_us=self.capture.end_us,
+                         cursor=self.tracker.safe_time_us)
+                    await self.stop.wait()
+                    return
             except asyncio.CancelledError:
                 raise
             except Exception as e:  # réseau, Kafka, etc. : on reprend au curseur sûr
@@ -254,6 +273,9 @@ class Ingestor:
 
     async def run(self) -> None:
         self.ensure_topics()
+        end = self.capture.init(self.store.load() or int(time.time() * 1e6))
+        if end is not None:
+            jlog(logging.INFO, "capture bornée", capture_hours=CAPTURE_HOURS, end_us=end)
         loop = asyncio.get_running_loop()
         for sig in (signal.SIGINT, signal.SIGTERM):
             try:
@@ -283,7 +305,8 @@ def main() -> None:
     logging.basicConfig(level=ENV("LOG_LEVEL", "INFO"), handlers=[handler])
     start_http_server(METRICS_PORT)
     jlog(logging.INFO, "démarrage", bootstrap=BOOTSTRAP, collections=COLLECTIONS,
-         lang_filter=sorted(LANG_FILTER) if LANG_FILTER else None, metrics_port=METRICS_PORT,
+         lang_filter=sorted(LANG_FILTER) if LANG_FILTER else None, sample_pct=SAMPLE_PCT,
+         capture_hours=CAPTURE_HOURS, metrics_port=METRICS_PORT,
          cursor_file=CURSOR_FILE)
     asyncio.run(Ingestor().run())
 

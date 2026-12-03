@@ -8,6 +8,7 @@ Une suppression ne porte ni ``record`` ni ``cid``.
 """
 from __future__ import annotations
 
+import hashlib
 import json
 from dataclasses import dataclass
 
@@ -41,12 +42,55 @@ def is_reply(event: dict) -> bool:
     return isinstance(reply, dict) and isinstance((reply.get("parent") or {}).get("uri"), str)
 
 
-def route(raw: str | bytes, lang_filter: frozenset[str] | None = None) -> Decision:
+def did_bucket(did: str) -> int:
+    """Seau 0-9999 stable, tiré du SHA-256 du DID : même échantillon sur tous les PC,
+    sans dépendre de la clé de pseudonymisation."""
+    return int.from_bytes(hashlib.sha256(did.encode("utf-8")).digest()[:8], "big") % 10_000
+
+
+def in_sample(did: str, pct: float) -> bool:
+    return pct >= 100 or did_bucket(did) < round(pct * 100)
+
+
+def _uri_did(uri) -> str | None:
+    """at://did:plc:xxx/app.bsky.feed.post/rkey -> did:plc:xxx"""
+    if isinstance(uri, str) and uri.startswith("at://did:"):
+        return uri[5:].split("/", 1)[0]
+    return None
+
+
+def sampling_dids(topic: str, evt: dict) -> list[str] | None:
+    """DID qui décident de l'échantillonnage (l'événement est gardé si l'un d'eux est dans
+    l'échantillon), choisis pour que TOUS les posts gardés aient leurs likes et reposts
+    complets :
+    - post : son auteur (une réponse ou une citation suit donc SON auteur : les réponses
+      et citations reçues par un post retenu ne sont qu'un échantillon) ;
+    - like / repost : auteur du post visé ; follow : compte suivi.
+    None = toujours gardé : suppressions (peu volumineuses ; leur cible est souvent
+    inconnue) et sujet illisible (laissé à la quarantaine Silver)."""
+    if topic == DELETES_TOPIC:
+        return None
+    record = evt["commit"]["record"]
+    if topic == "bsky.posts":
+        return [evt["did"]]
+    subject = record.get("subject")
+    if topic in ("bsky.likes", "bsky.reposts"):
+        did = _uri_did(subject.get("uri")) if isinstance(subject, dict) else None
+        return [did] if did else None
+    if topic == "bsky.follows":
+        return [subject] if isinstance(subject, str) and subject.startswith("did:") else None
+    return None
+
+
+def route(raw: str | bytes, lang_filter: frozenset[str] | None = None,
+          sample_pct: float = 100.0) -> Decision:
     """Décide du devenir d'un message brut Jetstream.
 
     - ``identity`` / ``account`` / ``sync`` : ignorés (SKIPPED), comptés en métrique.
     - commit sans champ obligatoire, opération ou collection inconnue : INVALID → DLQ.
     - ``lang_filter`` (optionnel) ne s'applique qu'aux créations/mises à jour de posts.
+    - ``sample_pct`` < 100 : ne garde que ce pourcentage des comptes (voir ``sampling_dids``),
+      les autres sont SKIPPED avec le motif ``not_sampled``.
     """
     try:
         evt = json.loads(raw)
@@ -75,7 +119,7 @@ def route(raw: str | bytes, lang_filter: frozenset[str] | None = None) -> Decisi
     if op == "delete":
         if commit["collection"] not in COLLECTION_TOPICS:
             return Decision(INVALID, DLQ_TOPIC, "unknown_collection", evt)
-        return Decision(ROUTED, DELETES_TOPIC, event=evt)
+        return _sampled(Decision(ROUTED, DELETES_TOPIC, event=evt), sample_pct)
     if op not in ("create", "update"):
         return Decision(INVALID, DLQ_TOPIC, "unknown_operation", evt)
 
@@ -92,7 +136,16 @@ def route(raw: str | bytes, lang_filter: frozenset[str] | None = None) -> Decisi
             langs = commit["record"].get("langs") or []
             if not any(l in lang_filter for l in langs if isinstance(l, str)):
                 return Decision(SKIPPED, reason="lang_filtered", event=evt)
-    return Decision(ROUTED, topic, event=evt, is_reply=reply)
+    return _sampled(Decision(ROUTED, topic, event=evt, is_reply=reply), sample_pct)
+
+
+def _sampled(d: Decision, pct: float) -> Decision:
+    if pct >= 100:
+        return d
+    dids = sampling_dids(d.topic, d.event)
+    if dids is None or any(in_sample(x, pct) for x in dids):
+        return d
+    return Decision(SKIPPED, reason="not_sampled", event=d.event)
 
 
 def enrich(raw: str, ingest_ts: float, source: str) -> str:

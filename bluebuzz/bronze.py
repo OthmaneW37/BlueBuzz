@@ -132,7 +132,10 @@ def check(argv) -> None:
         d = r.asDict()
         d["no_duplicate"] = d["rows"] == d["distinct_offsets"]
         d["no_gap"] = d["rows"] is not None and d["rows"] == d["max_offset"] - d["min_offset"] + 1
-        d["starts_at_kafka_first"] = d["min_offset"] == d["kafka_first"]
+        # Bronze doit couvrir Kafka depuis son premier offset encore conservé ; après la
+        # purge de rétention, Bronze garde des offsets plus anciens que Kafka (normal)
+        d["starts_at_kafka_first"] = (d["min_offset"] is not None and d["kafka_first"] is not None
+                                      and d["min_offset"] <= d["kafka_first"])
         d["lag_offsets"] = (d["kafka_last"] - d["max_offset"]) if d["max_offset"] is not None else None
         ok_all &= d["no_duplicate"] and d["no_gap"] and d["starts_at_kafka_first"]
         print("BRONZE-CHECK " + json.dumps(d))

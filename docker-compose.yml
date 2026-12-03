@@ -41,7 +41,10 @@ services:
       KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
       KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
       KAFKA_NUM_PARTITIONS: 3
-      KAFKA_LOG_RETENTION_HOURS: 168   # 7 jours = fenêtre de rejeu Kappa
+      KAFKA_LOG_RETENTION_HOURS: ${KAFKA_RETENTION_HOURS:-24}   # fenêtre de rejeu Kappa (24 h : taille académique)
+      # Kafka ne purge que des segments FERMÉS (1 Go ou log.roll.hours, 168 h par défaut) :
+      # sans rotation plus fréquente, la rétention de 24 h ne libérerait presque rien.
+      KAFKA_LOG_ROLL_HOURS: 6
       # Sans cette ligne, l'image écrit dans /tmp/kafka-logs (hors volume) :
       # les messages étaient perdus à chaque recréation du conteneur.
       KAFKA_LOG_DIRS: /var/lib/kafka/data
@@ -74,7 +77,7 @@ services:
     build:
       context: .
       dockerfile: ingestion/Dockerfile
-    image: bluebuzz/producer:1.0.0
+    image: bluebuzz/producer:1.1.0
     container_name: producer
     restart: unless-stopped
     mem_limit: ${PRODUCER_MEM_LIMIT:-256m}
@@ -88,6 +91,10 @@ services:
       JETSTREAM_URL: ${JETSTREAM_URL:-wss://jetstream2.us-east.bsky.network/subscribe}
       JETSTREAM_COLLECTIONS: ${JETSTREAM_COLLECTIONS:-app.bsky.feed.post,app.bsky.feed.like,app.bsky.feed.repost,app.bsky.graph.follow}
       LANG_FILTER: ${LANG_FILTER:-}
+      # mode académique par défaut : 10 % des comptes, 12 h d'événements puis repos
+      # (SAMPLE_PCT=100 et CAPTURE_HOURS vide = tout le réseau en continu, ≈ 28 Go/jour)
+      SAMPLE_PCT: ${SAMPLE_PCT:-10}
+      CAPTURE_HOURS: ${CAPTURE_HOURS-12}
       CURSOR_REWIND_S: ${CURSOR_REWIND_S:-1}
       SOURCE_NAME: ${SOURCE_NAME:-jetstream2.us-east}
       LOG_LEVEL: ${LOG_LEVEL:-INFO}

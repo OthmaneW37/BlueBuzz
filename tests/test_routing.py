@@ -72,6 +72,64 @@ def test_lang_filter_only_on_posts():
     assert route(commit("app.bsky.feed.like"), flt).status == ROUTED
 
 
+def _dids(pct, inside, n=1):
+    """DID de test dans (inside=True) ou hors de l'échantillon pct %."""
+    from ingestion.routing import in_sample
+    out = [f"did:plc:test{i}" for i in range(10_000) if in_sample(f"did:plc:test{i}", pct) == inside]
+    return out[:n] if n > 1 else out[0]
+
+
+def test_sample_bucket_is_stable_and_proportional():
+    from ingestion.routing import did_bucket, in_sample
+    assert did_bucket("did:plc:abc") == did_bucket("did:plc:abc")          # même résultat sur tout PC
+    kept = sum(in_sample(f"did:plc:x{i}", 10) for i in range(20_000))
+    assert 1_800 < kept < 2_200                                             # ≈ 10 %
+    assert all(in_sample(f"did:plc:x{i}", 100) for i in range(100))
+
+
+def test_sampling_keeps_complete_engagement_of_sampled_authors():
+    pct = 10
+    a_in, a_out = _dids(pct, True), _dids(pct, False)
+    liker_out = _dids(pct, False, 2)[1]
+    post_uri = lambda did: {"uri": f"at://{did}/app.bsky.feed.post/3k", "cid": "c"}
+    r = lambda raw: route(raw, sample_pct=pct).status
+    # posts : auteur
+    assert r(commit("app.bsky.feed.post", did=a_in)) == ROUTED
+    assert r(commit("app.bsky.feed.post", did=a_out)) == SKIPPED
+    assert route(commit("app.bsky.feed.post", did=a_out), sample_pct=pct).reason == "not_sampled"
+    # likes / reposts : auteur du post visé, quel que soit l'auteur du like
+    for coll in ("app.bsky.feed.like", "app.bsky.feed.repost"):
+        assert r(commit(coll, did=liker_out, record={"subject": post_uri(a_in)})) == ROUTED
+        assert r(commit(coll, did=a_in, record={"subject": post_uri(a_out)})) == SKIPPED
+    # follows : compte suivi
+    assert r(commit("app.bsky.graph.follow", did=liker_out, record={"subject": a_in})) == ROUTED
+    assert r(commit("app.bsky.graph.follow", did=a_in, record={"subject": a_out})) == SKIPPED
+    # une réponse suit SON auteur (sinon elle serait gardée sans ses propres likes)
+    reply = {"text": "re", "reply": {"parent": post_uri(a_in), "root": post_uri(a_in)}}
+    assert r(commit("app.bsky.feed.post", did=liker_out, record=reply)) == SKIPPED
+    reply_out = {"text": "re", "reply": {"parent": post_uri(a_out), "root": post_uri(a_out)}}
+    assert r(commit("app.bsky.feed.post", did=a_in, record=reply_out)) == ROUTED
+    # suppressions : toujours gardées (peu volumineuses, cible souvent inconnue)
+    assert r(commit("app.bsky.feed.post", op="delete", did=a_out)) == ROUTED
+    assert r(commit("app.bsky.feed.like", op="delete", did=liker_out)) == ROUTED
+    # sujet illisible : gardé (Silver le met en quarantaine)
+    assert r(commit("app.bsky.feed.like", did=liker_out, record={"subject": {"uri": "nope"}})) == ROUTED
+    # 100 % (défaut) : comportement inchangé
+    assert route(commit("app.bsky.feed.post", did=a_out)).status == ROUTED
+
+
+def test_capture_window_is_persisted(tmp_path):
+    from ingestion.capture import CaptureWindow
+    h = 3_600_000_000
+    p = str(tmp_path / "capture.json")
+    assert CaptureWindow(p, None).init(1_000) is None                       # pas de borne
+    w = CaptureWindow(p, 12)
+    assert w.init(5 * h) == 17 * h
+    assert CaptureWindow(p, 12).init(9 * h) == 17 * h                       # reprise : même fin
+    assert not w.reached(17 * h - 1) and w.reached(17 * h)
+    assert CaptureWindow(p, 6).init(20 * h) == 26 * h                       # durée changée : nouvelle fenêtre
+
+
 def test_enrich_preserves_raw_bytes():
     raw = commit("app.bsky.feed.post", record={"text": "ｶﾄﾞｽﾄ 🈸 \"quoted\""})
     out = enrich(raw, 1796052943.9344819, "jetstream2.us-east")
