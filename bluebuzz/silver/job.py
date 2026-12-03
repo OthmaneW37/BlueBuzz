@@ -4,8 +4,8 @@
 
 Étapes de chaque micro-batch (``foreachBatch``) :
   1. (avant le batch, en flux) dédoublonnage ``dropDuplicatesWithinWatermark`` sur
-     (did, collection, rkey, operation, rev), watermark = ``dedup_watermark``
-     (doublons de reconnexion Jetstream, curseur inclusif) ;
+     (did, collection, rkey, operation, rev), watermark = ``dedup_watermark`` sur
+     ``bronze_ts`` (doublons de reconnexion Jetstream, curseur inclusif) ;
   2. par entité : parsing à schéma explicite, typage, champs de nettoyage ;
   3. dédoublonnage résiduel dans le lot ;
   4. contrôles qualité : expressions Spark (routage par ligne + raisons) ET
@@ -65,10 +65,13 @@ def with_dedup_keys(df: DataFrame) -> DataFrame:
               .withColumn("_dk_rkey", F.get_json_object(v, "$.commit.rkey"))
               .withColumn("_dk_operation", F.get_json_object(v, "$.commit.operation"))
               .withColumn("_dk_rev", F.get_json_object(v, "$.commit.rev"))
-              # colonne de watermark : time_us si présent, sinon ingest_ts (jamais NULL,
-              # pour qu'un message sans time_us atteigne quand même la quarantaine)
-              .withColumn("_wm_ts", F.coalesce(
-                  F.timestamp_micros(F.get_json_object(v, "$.time_us").cast("long")), F.col("ingest_ts")))
+              # colonne de watermark : bronze_ts (instant d'écriture dans Bronze), PAS time_us.
+              # Silver lit Bronze dans l'ordre des écritures, donc bronze_ts ne recule jamais et
+              # aucune ligne valide n'est jugée « tardive ». Avec time_us, un rattrapage où les
+              # partitions Kafka avancent à des vitesses inégales faisait écarter des lignes
+              # par le watermark (incident du 03/12/2026 : 14,9 M lignes, docs/volet1/exploitation.md).
+              # Repli sur ingest_ts : jamais NULL, pour qu'un message atteigne la quarantaine.
+              .withColumn("_wm_ts", F.coalesce(F.col("bronze_ts"), F.col("ingest_ts")))
               # clé de secours unique pour les messages sans clé (coordonnées Kafka)
               .withColumn("_dk_rkey", F.coalesce("_dk_rkey", F.concat_ws(
                   ":", F.lit("nokey"), "topic", F.col("partition").cast("string"), F.col("offset").cast("string"))))
@@ -91,9 +94,14 @@ def dedup_in_batch(df: DataFrame, entity: str) -> DataFrame:
 
 
 class SilverBatchProcessor:
-    def __init__(self, spark, logic: Logic, entities=ENTITIES, run_gx: bool = True):
+    def __init__(self, spark, logic: Logic, entities=ENTITIES, run_gx: bool = True,
+                 txn_app: str | None = None):
         self.spark = spark
         self.logic = logic
+        # préfixe du txnAppId Delta : le flux utilise la version de logique ; un traitement
+        # ponctuel (backfill) doit en prendre un autre, sinon ses txnVersion (= n° de lot)
+        # déjà validés par le flux feraient ignorer ses écritures
+        self.txn_app = txn_app or logic.version
         self.entities = list(entities)
         self.cfg = logic.rules
         self.validators = ephemeral_validators(self.entities, self.cfg) if run_gx else {}
@@ -102,7 +110,7 @@ class SilverBatchProcessor:
 
     def _append(self, df: DataFrame, table: str, batch_id: int, app: str) -> None:
         (df.write.format("delta").mode("append")
-           .option("txnAppId", f"{self.logic.version}:{app}")
+           .option("txnAppId", f"{self.txn_app}:{app}")
            .option("txnVersion", batch_id)
            .saveAsTable(table))
 
