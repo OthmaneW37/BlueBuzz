@@ -1,10 +1,6 @@
-# Prompt de passation : volet 2 de BlueBuzz (Ramzi)
+# Passation : volet 2 de BlueBuzz (Ramzi)
 
-À coller tel quel dans Claude Code, à la racine du dépôt cloné.
-
----
-
-Tu prends en charge le **volet 2** du projet académique BlueBuzz (« Processus
+Ramzi, tu prends en charge le **volet 2** du projet académique BlueBuzz (« Processus
 décisionnel Big Data », trinôme). Le volet 1 (Othmane) est terminé : il fournit des
 tables Silver propres, pseudonymisées et documentées. Ton travail commence **à partir de
 Silver** et s'arrête avant l'orchestration et la visualisation (volet 3, Siham).
@@ -245,8 +241,8 @@ rejeu Kappa (`docs/volet1/kappa.md`).
 
 ## 7. Obligation : écrire `docs/handoff/PROMPT_VOLET3_SIHAM.md`
 
-Sur le même modèle que ce fichier, un prompt autonome pour le Claude Code de Siham,
-avec :
+Sur le même modèle que ce fichier, un document de passation qui explique à Siham ce
+qu'elle doit faire, avec :
 - le contexte et l'état **vérifié** des volets 1 et 2 ;
 - les contrats Silver et Gold ;
 - les commandes CLI à orchestrer et leur fréquence (celles du volet 1 sont dans

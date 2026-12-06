@@ -11,7 +11,7 @@ Architecture **Kappa** (un journal Kafka unique ; on retraite en rejouant Kafka)
 |---|---|---|---|
 | 1 | Othmane | ingestion Jetstream → Kafka, Bronze, Silver, qualité (GX), pseudonymisation, rejeu Kappa | [`docs/volet1/`](docs/volet1/README.md) |
 | 2 | Ramzi | Gold, cube Spark SQL, features, MLlib, MLflow | [`docs/handoff/PROMPT_VOLET2_RAMZI.md`](docs/handoff/PROMPT_VOLET2_RAMZI.md) |
-| 3 | Siham | Airflow, Superset, Grafana/Prometheus, OpenMetadata, RGPD | (prompt écrit en fin de volet 2) |
+| 3 | Siham | Airflow, Superset, Grafana/Prometheus, OpenMetadata, RGPD | (passation écrite en fin de volet 2) |
 
 ## Volets 2 et 3 : démarrer depuis le jeu de données (sans ingestion)
 
