@@ -14,5 +14,6 @@ mesures réelles faites sur la stack du dépôt (30/11 et 01/12/2026).
 | [kappa.md](kappa.md) | démonstration du rejeu Kafka après changement de logique, comparaison v1/v2, limites |
 | [volumetrie.md](volumetrie.md) | débits, tailles de message, Go/jour, latence, volumes Silver |
 | [exploitation.md](exploitation.md) | commandes (interface pour Airflow), redémarrages, incidents rencontrés |
+| [jeu_de_donnees.md](jeu_de_donnees.md) | **jeu transmis aux volets 2 et 3** (export/import sans ingestion) : fenêtre, échantillonnage, limites, procédures |
 | [schemas_observes.md](schemas_observes.md) | schémas réels déduits de l'échantillonnage des topics Kafka |
 | `mesures/` | sorties brutes des mesures (JSON/Markdown) |

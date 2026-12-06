@@ -13,6 +13,44 @@ Architecture **Kappa** (un journal Kafka unique ; on retraite en rejouant Kafka)
 | 2 | Ramzi | Gold, cube Spark SQL, features, MLlib, MLflow | [`docs/handoff/PROMPT_VOLET2_RAMZI.md`](docs/handoff/PROMPT_VOLET2_RAMZI.md) |
 | 3 | Siham | Airflow, Superset, Grafana/Prometheus, OpenMetadata, RGPD | (prompt écrit en fin de volet 2) |
 
+## Volets 2 et 3 : démarrer depuis le jeu de données (sans ingestion)
+
+Le volet 1 fournit une **archive** des tables Silver, déjà nettoyées et pseudonymisées.
+On n'a donc pas à relancer Jetstream → Kafka → Bronze → Silver. Elle est transmise
+**hors de Git** (Drive, clé USB…), car elle contient des données personnelles
+pseudonymisées (textes des posts) : elle reste dans l'équipe.
+
+| Archive | Contenu | Taille |
+|---|---|---|
+| `bluebuzz-silver-20261202-12h-10pct.tar.gz` (volet 1 → volet 2) | `silver.*`, `quarantine.*`, `quality.*`. Événements du 02/12/2026 de 04:00 à 16:00 UTC, 10 % des comptes : 160 029 posts, 898 695 likes, 144 670 reposts, 73 172 follows, 46 432 deletes | 365 Mo |
+
+```bash
+git clone https://github.com/OthmaneW37/BlueBuzz && cd BlueBuzz
+python scripts/init_env.py                    # .env + secrets (variante : --hmac-key <clé de l'équipe>)
+# dans .env : AUTOSTART_STREAMS=              (vide : pas de pipeline d'ingestion)
+docker compose build spark-master             # image bluebuzz/spark (~10 min la 1re fois)
+docker compose up -d spark-master spark-worker   # + kafka et metastore-db ; PAS le producteur
+# copier l'archive dans data/datasets/ (dossier ignoré par Git), puis :
+docker compose exec -e SPARK_MODE=local spark-master bin/job dataset-import data/datasets/bluebuzz-silver-20261202-12h-10pct.tar.gz
+docker compose exec -e SPARK_MODE=local spark-master bin/job sql "SELECT count(*) FROM silver.posts"   # 160029
+```
+
+- L'import restaure chaque table à son emplacement normal (`/lakehouse/silver/posts`…)
+  et l'enregistre dans le metastore : `spark.table("silver.posts")` fonctionne comme
+  si la chaîne avait tourné. L'import refuse d'écraser une table existante ; si elle
+  existe mais est vide, il faut ajouter `--replace-empty`.
+- **Clé HMAC** : elle n'est pas nécessaire pour travailler sur le jeu importé. Il faut
+  la clé de l'équipe seulement pour y **ajouter** des données ingérées localement.
+  L'import indique `same_hmac_key` (comparaison d'une empreinte, la clé n'est pas
+  dans l'archive).
+- **Transmettre au volet suivant** (volet 2 → volet 3) : on ré-exporte ce qui a été
+  importé, plus ses propres tables :
+  `bin/job dataset-export --name bluebuzz-volet2 --include 'gold.*'`, ce qui écrit
+  `data/datasets/bluebuzz-volet2.tar.gz`. Sans `--from/--until` ni `--sample-pct`,
+  rien n'est refiltré.
+- Fonctionnement, échantillonnage et limites :
+  [`docs/volet1/jeu_de_donnees.md`](docs/volet1/jeu_de_donnees.md).
+
 ## Volet 1 : démarrage
 
 Prérequis : Docker Desktop (VM ≥ 8 Go de RAM conseillés ; la stack du volet 1 en
@@ -106,6 +144,8 @@ docker compose exec spark-master bin/job propagate-deletes     # suppressions ->
 docker compose exec spark-master bin/job optimize              # OPTIMIZE + Z-ORDER
 docker compose exec spark-master bin/job replay --version v2 --from 2026-11-30T17:00:00Z --until 2026-11-30T18:00:00Z
 docker compose exec spark-master bin/job compare --a v1 --b v2
+docker compose exec -e SPARK_MODE=local spark-master bin/job dataset-export --name <nom> \
+  --from 2026-12-02T04:00:00Z --until 2026-12-02T16:00:00Z --sample-pct 10   # archive transmissible
 ```
 
 ### 5. Plan B sans Jetstream : réinjecter l'échantillon
@@ -135,7 +175,7 @@ docker compose stop producer
 
 ```bash
 .venv/Scripts/python -m pytest                               # 34 tests hors Spark (routage, échantillonnage, capture, curseur, pseudonymisation, échantillon)
-docker compose exec spark-master bin/test-spark              # 13 tests Spark (transformations, GX, jointure, suppressions, rattrapage, backfill)
+docker compose exec spark-master bin/test-spark              # 15 tests Spark (transformations, GX, jointure, suppressions, rattrapage, backfill, export/import du jeu)
 ```
 
 ### Arrêt

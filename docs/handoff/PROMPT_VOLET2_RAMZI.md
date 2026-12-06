@@ -10,8 +10,9 @@ tables Silver propres, pseudonymisées et documentées. Ton travail commence **�
 Silver** et s'arrête avant l'orchestration et la visualisation (volet 3, Siham).
 
 **Lis d'abord, dans cet ordre :**
-1. `README.md` (démarrage de la stack) ;
-2. `docs/volet1/contrat_silver.md` (**ton contrat d'entrée**) ;
+1. `README.md` (démarrage de la stack, **import du jeu de données**) ;
+2. `docs/volet1/contrat_silver.md` (**ton contrat d'entrée**) et
+   `docs/volet1/jeu_de_donnees.md` (le jeu que tu reçois : fenêtre, échantillon, limites) ;
 3. `docs/volet1/volumetrie.md` (débits, latence, volumes) ;
 4. `docs/volet1/exploitation.md` (commandes, ressources, incidents) ;
 5. `docs/volet1/qualite.md`, `pseudonymisation.md`, `kappa.md` ;
@@ -156,15 +157,31 @@ likes_10min = (likes.alias("l")
   `tests/`, lancés par `pytest` ;
 - documentation dans `docs/volet2/` ; mesures brutes dans `docs/volet2/mesures/`.
 
-**Avoir assez de données** : sur un PC neuf, Kafka, Bronze et Silver sont vides. Suis
-le `README.md`, §2 bis : **avant le premier démarrage du producteur**, écris un curseur
-13 h dans le passé. Le producteur capture alors 12 h déjà écoulées (10 % des comptes,
-≈ 200 000 posts, ≈ 1,2 M likes, ≈ 1,7 Go) à la vitesse du rattrapage, puis se met au
-repos. C'est assez pour un label « top 1 % à H+1 » (≈ 2 000 positifs par 200 000 posts
-observés 1 h) et un split temporel (par exemple 8 h d'entraînement, 3 h de test).
-L'échantillon `data/sample/` (1 h, réseau entier) sert aux tests et au plan B, pas à
-l'entraînement. Ne repasse au réseau entier (`SAMPLE_PCT=100`) qu'en connaissance de
-cause : ≈ 28 Go par jour.
+**Avoir les données : importe le jeu du volet 1 (recommandé, pas d'ingestion)**.
+Othmane te transmet hors de Git l'archive
+`bluebuzz-silver-20261202-12h-10pct.tar.gz` (365 Mo). Elle contient `silver.*`,
+`quarantine.*` et `quality.*` pour les événements du 02/12/2026 de 04:00 à 16:00 UTC,
+avec 10 % des comptes : 160 029 posts, 898 695 likes, 144 670 reposts, 73 172 follows et
+46 432 deletes.
+- Procédure : `README.md`, section « Volets 2 et 3 : démarrer depuis le jeu de données »
+  (`AUTOSTART_STREAMS=` vide, `docker compose up -d spark-master spark-worker` sans le
+  producteur, puis `bin/job dataset-import`).
+- Échantillonnage et limites : `docs/volet1/jeu_de_donnees.md`. **Lis les limites avant
+  de définir le label** :
+  - les likes et reposts reçus par un post du jeu sont **complets** ;
+  - les réponses et citations reçues ne représentent qu'environ 10 % ;
+  - 52 % des likes visent un post publié avant 04:00, donc absent du jeu ;
+  - un post publié après 15:00 n'a pas H+1 complet.
+- C'est assez pour un label « top 1 % à H+1 » : 140 804 posts publiés entre 04:00 et
+  15:00 (mesuré, dont 59 250 réponses), donc environ 1 400 positifs. C'est aussi assez pour un split temporel,
+  par exemple entraînement sur 04:00-12:00 et test sur 12:00-15:00.
+
+*Alternative* : capturer toi-même 12 h (`README.md`, §2 bis : curseur 13 h dans le passé
+**avant** le premier démarrage du producteur, 10 % des comptes, ≈ 1,7 Go). Ne mélange pas
+cette capture avec le jeu importé : les comptes échantillonnés diffèrent et, sans la même
+`PSEUDO_HMAC_KEY`, les pseudonymes aussi. L'échantillon `data/sample/` (1 h, réseau
+entier) sert aux tests et au plan B, pas à l'entraînement. Ne repasse au réseau entier
+(`SAMPLE_PCT=100`) qu'en connaissance de cause : ≈ 28 Go par jour.
 
 1. **Gold `post_engagement`** : pour chaque post créé, l'engagement à T+5, T+10, T+30
    et T+60 min (likes, reposts, réponses, citations), calculé sur `event_ts`.
@@ -245,7 +262,16 @@ avec :
   - RGPD (effacement, rétention/`VACUUM`, registre, AIPD) ;
   - démo en direct ;
 - les mêmes règles de travail ;
-- les points d'attention.
+- les points d'attention ;
+- **comment Siham obtient les données sans rien recalculer**. Tu exportes ton lakehouse
+  avec
+  `docker compose exec -e SPARK_MODE=local spark-master bin/job dataset-export --name bluebuzz-volet2 --include 'gold.*'`
+  (ajoute les autres bases que tu crées, par exemple `'features.*'`). Tu lui transmets
+  `data/datasets/bluebuzz-volet2.tar.gz` hors de Git. Elle l'importe avec
+  `bin/job dataset-import` (procédure du `README.md`). Tes tables Gold doivent être des
+  tables Delta **sous `/lakehouse`** (`/lakehouse/gold/...`), sinon l'export les
+  refuse. Les modèles MLflow (artefacts, registre) ne sont **pas** dans l'archive :
+  documente comment les transmettre.
 
 Relis-le ensuite comme quelqu'un qui découvre le dépôt.
 

@@ -81,6 +81,16 @@ Les points 1 à 6 ci-dessous sont **faits** (sections précédentes). Le point 5
 l'incident du 03/12, corrigé ; Silver reste incomplet sur ce PC pour la fenêtre
 indiquée (reconstituable avec `bin/job backfill`, à décider).
 
+- **Fait le 06/12/2026 : jeu de données transmissible** (`bin/job dataset-export` /
+  `dataset-import`, [jeu_de_donnees.md](volet1/jeu_de_donnees.md)).
+  - Archive `data/datasets/bluebuzz-silver-20261202-12h-10pct.tar.gz` (365 Mo, hors
+    Git) : 02/12 04:00-16:00 UTC, 10 % des comptes, 1,32 M lignes Silver.
+  - Fenêtre choisie là où Silver représente au moins 99,25 % de Bronze, heure par
+    heure.
+  - Import vérifié dans un environnement vierge (volume et metastore neufs) : 14 tables
+    avec les bons nombres de lignes.
+  - Le volet 2 n'a plus besoin de l'ingestion ; le backfill n'est donc plus nécessaire
+    pour lui.
 - Facultatif, avec confirmation (suppression) : libérer l'espace de ce PC. Kafka (8 Go)
   ne sera purgé qu'à la prochaine rotation de segments, donc à la prochaine écriture.
   Repartir de zéro en mode académique libérerait ≈ 33 Go dans la VM ; il faut ensuite
