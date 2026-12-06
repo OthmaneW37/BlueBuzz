@@ -152,7 +152,7 @@ services:
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
       # jobs de streaming relancés automatiquement au démarrage du conteneur
       # (bin/stream start <job>) ; vide = aucun
-      AUTOSTART_STREAMS: ${AUTOSTART_STREAMS:-pipeline}
+      AUTOSTART_STREAMS: ${AUTOSTART_STREAMS-pipeline}   # « - » : une valeur vide désactive (« :- » la remplaçait)
     ports:
       - "8081:8081"   # UI master
       - "4040-4042:4040-4042"   # UI des applications (drivers)
