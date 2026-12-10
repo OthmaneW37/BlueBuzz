@@ -131,10 +131,11 @@ def build_post_engagement(
         .otherwise(F.lower(F.trim(F.col("langs")[0])))
         .alias("primary_lang"),
         F.coalesce(F.col("is_reply"), F.lit(False)).alias("is_reply"),
-        (F.col("quote_uri").isNotNull() & (F.length("quote_uri") > 0)).alias("is_quote"),
-        (
+        F.coalesce(F.col("quote_uri").isNotNull() & (F.length("quote_uri") > 0), F.lit(False)).alias("is_quote"),
+        F.coalesce(
             F.coalesce(F.col("has_media"), F.lit(False))
-            | (F.col("embed_type") == F.lit("app.bsky.embed.gallery"))
+            | (F.col("embed_type") == F.lit("app.bsky.embed.gallery")),
+            F.lit(False),
         ).alias("has_media"),
         F.coalesce(F.col("has_link"), F.lit(False)).alias("has_link"),
         F.coalesce(F.col("text_length"), F.lit(0)).cast("int").alias("text_length"),
