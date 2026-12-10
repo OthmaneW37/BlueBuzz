@@ -1,0 +1,52 @@
+{
+  "table": "gold.ml_features",
+  "location": "/lakehouse/gold/ml_features",
+  "total_rows": 159964,
+  "unique_uris": 159964,
+  "eligible_rows": 140752,
+  "numeric_features_count": 31,
+  "categorical_features_count": 1,
+  "null_numeric_feature_values": 0,
+  "negative_delta_violations": 0,
+  "has_raw_text_column": false,
+  "avg_engagement_10m": 0.6599,
+  "avg_author_prev_posts": 24.0218,
+  "avg_author_prev_likes": 28.5438,
+  "avg_text_length": 98.69,
+  "media_posts": 29985,
+  "reply_posts": 67842,
+  "top_langs": [
+    {
+      "primary_lang": "en",
+      "posts": 73685
+    },
+    {
+      "primary_lang": "unknown",
+      "posts": 25511
+    },
+    {
+      "primary_lang": "ja",
+      "posts": 24054
+    },
+    {
+      "primary_lang": "es",
+      "posts": 6154
+    },
+    {
+      "primary_lang": "de",
+      "posts": 5215
+    },
+    {
+      "primary_lang": "fr",
+      "posts": 3515
+    },
+    {
+      "primary_lang": "en-us",
+      "posts": 3445
+    },
+    {
+      "primary_lang": "pt",
+      "posts": 3419
+    }
+  ]
+}
