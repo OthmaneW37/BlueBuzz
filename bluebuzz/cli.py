@@ -14,6 +14,7 @@
     bin/job dataset-export      --name N [--from ISO --until ISO] [--sample-pct 10] [--include 'gold.*']  jeu transmissible
     bin/job dataset-import      data/datasets/N.tar.gz [--replace-empty]     import du jeu dans un lakehouse neuf
     bin/job verify-dataset      data/datasets/N.tar.gz [--output JSON]       controle en lecture seule du jeu importe
+    bin/job gold-engagement     [--window-start ISO --window-end ISO]        table gold.post_engagement + label H+1
     bin/job volumetry         [--from ISO] [--to ISO]                       volumétrie par heure d'événement (Bronze)
     bin/job sql "<requête>" […]                                             requêtes Spark SQL (SPARK_MODE=local conseillé)
     bin/job smoke | smoke-read                                                tests de fumée de l'installation
@@ -41,6 +42,7 @@ COMMANDS = {
     "dataset-export": ("bluebuzz.dataset", "main_export"),
     "dataset-import": ("bluebuzz.dataset", "main_import"),
     "verify-dataset": ("bluebuzz.verify_dataset", "main"),
+    "gold-engagement": ("bluebuzz.gold.engagement", "main"),
     "volumetry": ("bluebuzz.volumetry", "main"),
     "sql": ("bluebuzz.sql", "main"),
     "smoke": ("bluebuzz.smoke", "main_write"),
