@@ -125,6 +125,8 @@ def test_post_engagement_windows_exclusions_and_label(spark, lakehouse):
 
     p2 = rows[u2]
     assert p2["primary_lang"] == "fr"
+    assert p2["has_media"] is False
+    assert p2["is_quote"] is False
     assert p2["engagement_60m"] == 0
     assert p2["is_h1_eligible"] is True
     assert p2["is_viral_h1"] == 0
