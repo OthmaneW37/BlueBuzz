@@ -1,0 +1,20 @@
+{
+  "table": "gold.post_engagement",
+  "location": "/lakehouse/gold/post_engagement",
+  "window_start": "2026-12-02T04:00:00+00:00",
+  "window_end": "2026-12-02T16:00:00+00:00",
+  "h1_cutoff": "2026-12-02T15:00:00+00:00",
+  "viral_threshold_h1": 22,
+  "total_posts": 159964,
+  "unique_uris": 159964,
+  "eligible_h1_posts": 140752,
+  "viral_posts": 1474,
+  "viral_rate_pct": 1.0472,
+  "zero_engagement_eligible": 89151,
+  "zero_engagement_rate_pct": 63.34,
+  "non_monotonic_violations": 0,
+  "max_engagement_60m": 1747,
+  "p50_eligible": 0.0,
+  "p90_eligible": 3.0,
+  "p99_eligible": 22.0
+}
