@@ -121,6 +121,16 @@ def test_export_then_import_into_fresh_lakehouse(spark, bronze_rows, lakehouse, 
     lk, ps = spark.table("silver.likes"), spark.table("silver.posts")
     assert lk.join(ps, lk.subject_uri == ps.uri).count() == len(sampled)      # jointure intacte
 
+    # Un manifeste incorrect doit etre signale sans modifier le jeu importe.
+    from bluebuzz.verify_dataset import verify
+    wrong = dict(man, tables=[dict(t, rows=t["rows"] + 1)
+                             if t["table"] == "silver.posts" else t for t in man["tables"]])
+    check = verify(spark, wrong)
+    assert check["success"] is False
+    assert check["errors"] == ["silver.posts: effectif different du manifeste"]
+    assert check["joins"]["likes"]["author_mismatches"] == 0
+    assert spark.table("silver.posts").count() == len(exported_posts)
+
     # le volet suivant ré-exporte au même pourcentage : rien ne change (même bucket)
     again = export_dataset(spark, logic, "jeu-bis", pct=50.0, out_dir=out)
     assert {t: again["rows"][t] for t in SILVER} == {t: rows[t] for t in SILVER}

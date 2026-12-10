@@ -58,6 +58,18 @@ docker compose exec -e SPARK_MODE=local spark-master bin/job sql "SHOW TABLES IN
 docker compose exec spark-master bin/test-spark
 ```
 
+Pour produire un bilan agrege (effectifs des 14 tables, cles, pseudonymes,
+jointures et creations eligibles a H+1) depuis une nouvelle session :
+
+```powershell
+docker compose exec -e SPARK_MODE=local spark-master bin/job verify-dataset data/datasets/bluebuzz-silver-20261202-12h-10pct.tar.gz --output data/validation/verification_silver.json
+```
+
+La commande ne modifie aucune table. Elle echoue si les effectifs ne correspondent
+pas au manifeste ou si les cles et pseudonymes controles sont incoherents. Les
+evenements anterieurs a la naissance du post sont comptes comme diagnostic : ils
+devront etre exclus des fenetres d'engagement Gold.
+
 Effectifs attendus :
 
 | Table | Lignes |
