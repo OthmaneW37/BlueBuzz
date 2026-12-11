@@ -1,0 +1,136 @@
+{
+  "experiment": "bluebuzz-virality-h1",
+  "tracking_uri": "http://mlflow:5000",
+  "splits": {
+    "train_rows": 65223,
+    "train_positives": 663,
+    "val_rows": 20837,
+    "test_rows": 27272,
+    "train_end": "2026-12-02T10:00:00+00:00",
+    "val_start": "2026-12-02T11:00:00+00:00",
+    "val_end": "2026-12-02T12:30:00+00:00",
+    "test_start": "2026-12-02T13:30:00+00:00",
+    "test_end": "2026-12-02T15:00:00+00:00",
+    "embargo_train_val_min": 60,
+    "embargo_val_test_min": 60,
+    "viral_threshold_train_p99": 20,
+    "pos_weight": 9.8679
+  },
+  "models": {
+    "heuristic_t10": {
+      "run_id": "27f9d8927d5f458b8e7aea73da013f2a",
+      "val": {
+        "n": 20837,
+        "positives": 232,
+        "positive_rate": 0.011134,
+        "pr_auc": 0.805293,
+        "roc_auc": 0.987837,
+        "precision_at_50": 1.0,
+        "precision_at_100": 0.95,
+        "precision_at_top1pct": 0.822115,
+        "recall_at_top1pct": 0.737069,
+        "top1pct_k": 208,
+        "decision_threshold": 0.5,
+        "precision": 0.892405,
+        "recall": 0.607759,
+        "f1": 0.723077
+      },
+      "test": {
+        "n": 27272,
+        "positives": 423,
+        "positive_rate": 0.01551,
+        "pr_auc": 0.883816,
+        "roc_auc": 0.993074,
+        "precision_at_50": 1.0,
+        "precision_at_100": 1.0,
+        "precision_at_top1pct": 0.959707,
+        "recall_at_top1pct": 0.619385,
+        "top1pct_k": 273,
+        "decision_threshold": 0.5,
+        "precision": 0.866097,
+        "recall": 0.718676,
+        "f1": 0.78553
+      }
+    },
+    "logistic_regression": {
+      "run_id": "dc04d1570a734712ab26f7abd750401f",
+      "val": {
+        "n": 20837,
+        "positives": 232,
+        "positive_rate": 0.011134,
+        "pr_auc": 0.737308,
+        "roc_auc": 0.988339,
+        "precision_at_50": 0.92,
+        "precision_at_100": 0.86,
+        "precision_at_top1pct": 0.706731,
+        "recall_at_top1pct": 0.633621,
+        "top1pct_k": 208,
+        "decision_threshold": 0.8,
+        "precision": 0.656126,
+        "recall": 0.715517,
+        "f1": 0.684536
+      },
+      "test": {
+        "n": 27272,
+        "positives": 423,
+        "positive_rate": 0.01551,
+        "pr_auc": 0.837195,
+        "roc_auc": 0.994711,
+        "precision_at_50": 0.98,
+        "precision_at_100": 0.99,
+        "precision_at_top1pct": 0.879121,
+        "recall_at_top1pct": 0.567376,
+        "top1pct_k": 273,
+        "decision_threshold": 0.8,
+        "precision": 0.7173,
+        "recall": 0.803783,
+        "f1": 0.758082
+      }
+    },
+    "gbt_classifier": {
+      "run_id": "4d3109926f124966bd25b1305e5c464e",
+      "val": {
+        "n": 20837,
+        "positives": 232,
+        "positive_rate": 0.011134,
+        "pr_auc": 0.807695,
+        "roc_auc": 0.984018,
+        "precision_at_50": 1.0,
+        "precision_at_100": 0.99,
+        "precision_at_top1pct": 0.769231,
+        "recall_at_top1pct": 0.689655,
+        "top1pct_k": 208,
+        "decision_threshold": 0.85,
+        "precision": 0.740088,
+        "recall": 0.724138,
+        "f1": 0.732026
+      },
+      "test": {
+        "n": 27272,
+        "positives": 423,
+        "positive_rate": 0.01551,
+        "pr_auc": 0.8584,
+        "roc_auc": 0.983495,
+        "precision_at_50": 1.0,
+        "precision_at_100": 0.99,
+        "precision_at_top1pct": 0.92674,
+        "recall_at_top1pct": 0.598109,
+        "top1pct_k": 273,
+        "decision_threshold": 0.85,
+        "precision": 0.721382,
+        "recall": 0.789598,
+        "f1": 0.75395
+      }
+    }
+  },
+  "champion": {
+    "registered": true,
+    "model_name": "bluebuzz-virality",
+    "champion_family": "gbt_classifier",
+    "champion_run_id": "4d3109926f124966bd25b1305e5c464e",
+    "decision_threshold": 0.85,
+    "version": "2",
+    "reload_verified": true,
+    "alias": "champion"
+  }
+}
