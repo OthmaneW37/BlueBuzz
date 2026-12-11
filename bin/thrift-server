@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+# Lance le Spark Thrift Server (JDBC HiveServer2 sur le port 10000) au premier plan.
+set -euo pipefail
+exec /opt/spark/bin/spark-submit \
+  --class org.apache.spark.sql.hive.thriftserver.HiveThriftServer2 \
+  --master "${SPARK_THRIFT_MASTER:-local[2]}" \
+  --driver-memory "${SPARK_THRIFT_MEMORY:-768m}" \
+  --conf spark.sql.hive.thriftServer.singleSession=false \
+  --conf spark.hadoop.hive.server2.thrift.bind.host=0.0.0.0 \
+  --conf spark.hadoop.hive.server2.thrift.port=10000 \
+  --conf spark.ui.port=4045 \
+  spark-internal

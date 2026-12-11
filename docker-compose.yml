@@ -186,6 +186,32 @@ services:
   # ---------------------------------------------------------------------------
   # VOLET 2 : Gold, ML, MLflow (Ramzi) : ajouter les services ici
   # ---------------------------------------------------------------------------
+  spark-thrift:
+    <<: *common
+    image: bluebuzz/spark:3.5.10-delta3.3.3
+    container_name: spark-thrift
+    hostname: spark-thrift
+    restart: unless-stopped
+    command: ["bash", "/app/bin/thrift-server"]
+    mem_limit: ${SPARK_THRIFT_MEM_LIMIT:-1280m}
+    environment:
+      SPARK_THRIFT_MASTER: ${SPARK_THRIFT_MASTER:-local[2]}
+      SPARK_THRIFT_MEMORY: ${SPARK_THRIFT_MEMORY:-768m}
+      METASTORE_DB_PASSWORD: ${METASTORE_DB_PASSWORD:?définir METASTORE_DB_PASSWORD dans .env}
+      PSEUDO_HMAC_KEY: ${PSEUDO_HMAC_KEY:?définir PSEUDO_HMAC_KEY dans .env}
+    ports:
+      - "${SPARK_THRIFT_PORT:-10000}:10000"   # JDBC HiveServer2 (Superset / Beeline)
+    volumes:
+      - lakehouse:/lakehouse
+      - ./:/app
+    depends_on:
+      metastore-db: { condition: service_healthy }
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/10000'"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 30s
 
   # ---------------------------------------------------------------------------
   # VOLET 3 : Airflow, Superset, Prometheus, Grafana, OpenMetadata (Siham)

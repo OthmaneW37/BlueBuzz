@@ -1,0 +1,65 @@
+{
+  "fact_table": "gold.fact_activity",
+  "fact_location": "/lakehouse/gold/fact_activity",
+  "fact_rows": 14350,
+  "fact_events_by_type": {
+    "follow": 73172,
+    "delete": 46432,
+    "like": 898695,
+    "post": 159964,
+    "repost": 144670
+  },
+  "fact_total_events": 1322933,
+  "cube_table": "gold.cube_activity",
+  "cube_location": "/lakehouse/gold/cube_activity",
+  "cube_rows": 10251,
+  "cube_rows_by_type": {
+    "top_hashtag_hour": 8022,
+    "cube_core": 1509,
+    "rollup_time_type": 720
+  },
+  "cube_grand_total_events": 1322933,
+  "grand_total_matches_fact": true,
+  "top_hashtags": [
+    {
+      "hashtag": "jersey",
+      "mentions": 1264
+    },
+    {
+      "hashtag": "aepiot",
+      "mentions": 717
+    },
+    {
+      "hashtag": "7a",
+      "mentions": 542
+    },
+    {
+      "hashtag": "jerseytok",
+      "mentions": 467
+    },
+    {
+      "hashtag": "sportsjersey",
+      "mentions": 426
+    },
+    {
+      "hashtag": "nsfw",
+      "mentions": 412
+    },
+    {
+      "hashtag": "nowplaying",
+      "mentions": 400
+    },
+    {
+      "hashtag": "ad",
+      "mentions": 300
+    },
+    {
+      "hashtag": "yahooニュース",
+      "mentions": 288
+    },
+    {
+      "hashtag": "bag",
+      "mentions": 224
+    }
+  ]
+}
