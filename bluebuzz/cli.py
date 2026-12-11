@@ -17,6 +17,7 @@
     bin/job gold-engagement     [--window-start ISO --window-end ISO]        table gold.post_engagement + label H+1
     bin/job gold-features       [--output JSON]                              table gold.ml_features (<= T+10, sans texte)
     bin/job gold-cube           [--min-hashtag-count 2] [--output JSON]      gold.fact_activity + cube CUBE/ROLLUP
+    bin/job ml-train            [--output JSON]                              entrainement MLlib temporel + registre MLflow
     bin/job volumetry         [--from ISO] [--to ISO]                       volumétrie par heure d'événement (Bronze)
     bin/job sql "<requête>" […]                                             requêtes Spark SQL (SPARK_MODE=local conseillé)
     bin/job smoke | smoke-read                                                tests de fumée de l'installation
@@ -47,6 +48,7 @@ COMMANDS = {
     "gold-engagement": ("bluebuzz.gold.engagement", "main"),
     "gold-features": ("bluebuzz.gold.features", "main"),
     "gold-cube": ("bluebuzz.gold.cube", "main"),
+    "ml-train": ("bluebuzz.gold.ml_train", "main"),
     "volumetry": ("bluebuzz.volumetry", "main"),
     "sql": ("bluebuzz.sql", "main"),
     "smoke": ("bluebuzz.smoke", "main_write"),
