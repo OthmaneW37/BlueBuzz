@@ -150,6 +150,7 @@ services:
       PSEUDO_HMAC_KEY: ${PSEUDO_HMAC_KEY:?définir PSEUDO_HMAC_KEY dans .env}
       METASTORE_DB_PASSWORD: ${METASTORE_DB_PASSWORD:?définir METASTORE_DB_PASSWORD dans .env}
       KAFKA_BOOTSTRAP_SERVERS: kafka:29092
+      MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI:-http://mlflow:5000}
       # jobs de streaming relancés automatiquement au démarrage du conteneur
       # (bin/stream start <job>) ; vide = aucun
       AUTOSTART_STREAMS: ${AUTOSTART_STREAMS-pipeline}   # « - » : une valeur vide désactive (« :- » la remplaçait)
@@ -176,6 +177,7 @@ services:
       SPARK_WORKER_MEMORY: ${SPARK_WORKER_MEMORY:-2g}   # heap des exécuteurs (bronze 512m + silver 1g + 512m libre) ; le reste du conteneur = hors heap + Python
       SPARK_WORKER_CORES: ${SPARK_WORKER_CORES:-4}
       PSEUDO_HMAC_KEY: ${PSEUDO_HMAC_KEY:?définir PSEUDO_HMAC_KEY dans .env}
+      MLFLOW_TRACKING_URI: ${MLFLOW_TRACKING_URI:-http://mlflow:5000}
     ports:
       - "8082:8082"   # UI worker
     volumes:
@@ -212,6 +214,26 @@ services:
       timeout: 5s
       retries: 10
       start_period: 30s
+
+  mlflow:
+    <<: *common
+    image: bluebuzz/spark:3.5.10-delta3.3.3
+    container_name: mlflow
+    hostname: mlflow
+    restart: unless-stopped
+    command: ["bash", "/app/bin/mlflow-server"]
+    mem_limit: ${MLFLOW_MEM_LIMIT:-512m}
+    ports:
+      - "${MLFLOW_PORT:-5000}:5000"   # UI + API Tracking / Model Registry MLflow
+    volumes:
+      - lakehouse:/lakehouse
+      - ./:/app
+    healthcheck:
+      test: ["CMD-SHELL", "python3 -c \"import urllib.request; urllib.request.urlopen('http://127.0.0.1:5000/health', timeout=3)\""]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
 
   # ---------------------------------------------------------------------------
   # VOLET 3 : Airflow, Superset, Prometheus, Grafana, OpenMetadata (Siham)

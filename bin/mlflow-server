@@ -1,0 +1,9 @@
+#!/usr/bin/env bash
+# Lance le serveur MLflow (tracking + registre de modeles) avec stockage persistant sous /lakehouse/mlflow.
+set -euo pipefail
+mkdir -p /lakehouse/mlflow/artifacts /lakehouse/mlflow/tmp
+exec mlflow server \
+  --host 0.0.0.0 \
+  --port 5000 \
+  --backend-store-uri "sqlite:////lakehouse/mlflow/mlflow.db" \
+  --default-artifact-root "/lakehouse/mlflow/artifacts"
