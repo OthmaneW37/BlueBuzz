@@ -1,0 +1,21 @@
+{
+  "table": "gold.predictions",
+  "location": "/lakehouse/gold/predictions",
+  "checkpoint": "/lakehouse/checkpoints/gold_predictions",
+  "batches_processed": 1,
+  "rows_merged_in_run": 156419,
+  "total_predictions": 156419,
+  "unique_uris": 156419,
+  "duplicate_uris": 0,
+  "predicted_viral_count": 1891,
+  "predicted_viral_rate_pct": 1.2089,
+  "avg_viral_probability": 0.045798,
+  "max_viral_probability": 0.98035,
+  "model_name": "bluebuzz-virality",
+  "model_version": "2",
+  "model_run_id": "4d3109926f124966bd25b1305e5c464e",
+  "decision_threshold": 0.85,
+  "maturity_minutes": 12,
+  "clock_mode": "dataset",
+  "available_now": true
+}
