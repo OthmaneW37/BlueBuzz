@@ -236,3 +236,208 @@ def _compute_t10_features_for_posts(
     )
 
 
+def run_streaming_predictions(
+    spark: SparkSession,
+    silver_db: str = "silver",
+    gold_db: str = GOLD_DB,
+    root: str | None = None,
+    checkpoint_dir: str | None = None,
+    model_name: str = REGISTERED_MODEL_NAME,
+    model_alias: str = "champion",
+    tracking_uri: str | None = None,
+    dfs_tmpdir: str = "/lakehouse/mlflow/tmp",
+    maturity_minutes: int = 12,
+    clock_mode: str = "dataset",
+    available_now: bool = True,
+    trigger_interval: str = "60 seconds",
+    min_post_ts: datetime | None = None,
+) -> dict:
+    """Lance le scoring Structured Streaming vers gold.predictions avec checkpoint et MERGE."""
+    full_name = create_gold_table(spark, "predictions", db=gold_db, root=root)
+    location = gold_location("predictions", root=root)
+    ckpt = checkpoint_dir or (f"{root.rstrip('/')}/checkpoints/gold_predictions" if root else config.checkpoint("gold_predictions"))
+
+    model, meta = load_registered_champion(
+        model_name=model_name,
+        alias=model_alias,
+        tracking_uri=tracking_uri,
+        dfs_tmpdir=dfs_tmpdir,
+    )
+    decision_threshold = float(meta["decision_threshold"])
+    batches_processed = 0
+    rows_merged_total = 0
+
+    def _score_batch(batch_df: DataFrame, batch_id: int) -> None:
+        nonlocal batches_processed, rows_merged_total
+        batches_processed += 1
+
+        if clock_mode == "wall":
+            ref_col = F.current_timestamp()
+        else:
+            # Horloge du jeu : dernier event_ts disponible dans Silver
+            p_max = spark.table(f"{silver_db}.posts").agg(F.max("event_ts").alias("mx")).first()["mx"]
+            l_max = spark.table(f"{silver_db}.likes").agg(F.max("event_ts").alias("mx")).first()["mx"]
+            cands = [ts for ts in (p_max, l_max) if ts is not None]
+            if not cands:
+                return
+            ref_dt = max(cands).replace(tzinfo=timezone.utc)
+            ref_col = _ts_lit(ref_dt)
+
+        all_creations = spark.table(f"{silver_db}.posts").where("operation = 'create'")
+        if min_post_ts is not None:
+            all_creations = all_creations.where(F.col("event_ts") >= _ts_lit(min_post_ts))
+
+        mature = all_creations.where(
+            F.col("event_ts") <= ref_col - F.expr(f"INTERVAL {int(maturity_minutes)} MINUTES")
+        )
+        existing_uris = spark.table(full_name).select("uri")
+        to_score = mature.join(existing_uris, on="uri", how="left_anti").dropDuplicates(["uri"])
+
+        if to_score.isEmpty():
+            return
+
+        feat_df = _compute_t10_features_for_posts(spark, to_score, silver_db=silver_db)
+        scored = model.transform(feat_df)
+
+        out_df = (
+            scored.withColumn("viral_probability", vector_to_array(F.col("probability")).getItem(1).cast("double"))
+            .withColumn(
+                "predicted_viral",
+                F.when(F.col("viral_probability") >= F.lit(decision_threshold), F.lit(1)).otherwise(F.lit(0)).cast("int"),
+            )
+            .withColumn("decision_threshold", F.lit(decision_threshold).cast("double"))
+            .withColumn("model_name", F.lit(meta["model_name"]))
+            .withColumn("model_version", F.lit(meta["model_version"]))
+            .withColumn("model_run_id", F.lit(meta["model_run_id"]))
+            .withColumn("scoring_mode", F.lit("streaming"))
+            .withColumn("scored_at_ts", F.current_timestamp())
+            .select(
+                "uri",
+                "did",
+                F.col("event_ts").alias("post_event_ts"),
+                "scored_at_ts",
+                "event_date",
+                "likes_5m",
+                "reposts_5m",
+                "engagement_5m",
+                "likes_10m",
+                "reposts_10m",
+                "engagement_10m",
+                "viral_probability",
+                "predicted_viral",
+                "decision_threshold",
+                "model_name",
+                "model_version",
+                "model_run_id",
+                "scoring_mode",
+            )
+        )
+
+        batch_count = out_df.count()
+        if batch_count == 0:
+            return
+
+        delta_target = DeltaTable.forPath(spark, location)
+        (
+            delta_target.alias("t")
+            .merge(out_df.alias("s"), "t.uri = s.uri")
+            .whenNotMatchedInsertAll()
+            .execute()
+        )
+        rows_merged_total += batch_count
+
+    stream_src = (
+        spark.readStream.format("delta")
+        .option("ignoreDeletes", "true")
+        .option("ignoreChanges", "true")
+        .table(f"{silver_db}.posts")
+        .where("operation = 'create'")
+    )
+
+    writer = (
+        stream_src.writeStream.foreachBatch(_score_batch)
+        .option("checkpointLocation", ckpt)
+        .queryName("gold_predictions_stream")
+    )
+    if available_now:
+        query = writer.trigger(availableNow=True).start()
+        query.awaitTermination()
+    else:
+        query = writer.trigger(processingTime=trigger_interval).start()
+        query.awaitTermination()
+
+    preds = spark.table(full_name)
+    agg = preds.agg(
+        F.count("*").alias("total_predictions"),
+        F.countDistinct("uri").alias("unique_uris"),
+        F.sum(F.col("predicted_viral").cast("bigint")).alias("predicted_viral_count"),
+        F.avg("viral_probability").alias("avg_viral_probability"),
+        F.max("viral_probability").alias("max_viral_probability"),
+    ).first().asDict()
+
+    total_n = int(agg["total_predictions"] or 0)
+    unique_n = int(agg["unique_uris"] or 0)
+    viral_n = int(agg["predicted_viral_count"] or 0)
+
+    return {
+        "table": full_name,
+        "location": location,
+        "checkpoint": ckpt,
+        "batches_processed": batches_processed,
+        "rows_merged_in_run": rows_merged_total,
+        "total_predictions": total_n,
+        "unique_uris": unique_n,
+        "duplicate_uris": total_n - unique_n,
+        "predicted_viral_count": viral_n,
+        "predicted_viral_rate_pct": round(100.0 * viral_n / total_n, 4) if total_n else 0.0,
+        "avg_viral_probability": round(float(agg["avg_viral_probability"] or 0.0), 6),
+        "max_viral_probability": round(float(agg["max_viral_probability"] or 0.0), 6),
+        **meta,
+        "maturity_minutes": maturity_minutes,
+        "clock_mode": clock_mode,
+        "available_now": available_now,
+    }
+
+
+def main(argv) -> None:
+    from bluebuzz.spark import get_spark
+
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--silver-db", default="silver")
+    ap.add_argument("--gold-db", default=GOLD_DB)
+    ap.add_argument("--model-name", default=REGISTERED_MODEL_NAME)
+    ap.add_argument("--model-alias", default="champion")
+    ap.add_argument("--tracking-uri", default=None)
+    ap.add_argument("--maturity-minutes", type=int, default=12)
+    ap.add_argument("--clock", choices=["dataset", "wall"], default="dataset")
+    ap.add_argument("--trigger", default="60 seconds")
+    ap.add_argument("--available-now", action="store_true", help="Traite les micro-lots disponibles puis s arrete")
+    ap.add_argument("--min-post-ts", help="Optionnel : ne scorer que les posts >= ISO UTC")
+    ap.add_argument("--checkpoint", default=None)
+    ap.add_argument("--output", help="Fichier JSON pour enregistrer les statistiques de scoring")
+    args = ap.parse_args(argv)
+
+    spark = get_spark("gold-predict")
+    try:
+        report = run_streaming_predictions(
+            spark,
+            silver_db=args.silver_db,
+            gold_db=args.gold_db,
+            checkpoint_dir=args.checkpoint,
+            model_name=args.model_name,
+            model_alias=args.model_alias,
+            tracking_uri=args.tracking_uri,
+            maturity_minutes=args.maturity_minutes,
+            clock_mode=args.clock,
+            available_now=args.available_now,
+            trigger_interval=args.trigger,
+            min_post_ts=_parse_ts(args.min_post_ts) if args.min_post_ts else None,
+        )
+        payload = json.dumps(report, ensure_ascii=False, indent=2)
+        if args.output:
+            target = Path(args.output)
+            target.parent.mkdir(parents=True, exist_ok=True)
+            target.write_text(payload + "\n", encoding="utf-8")
+        print("GOLD-PREDICT " + payload)
+    finally:
+        spark.stop()
