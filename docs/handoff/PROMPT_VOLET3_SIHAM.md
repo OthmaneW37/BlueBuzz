@@ -77,3 +77,83 @@ Deux archives te sont transmises **hors de Git** (à copier dans `data/datasets/
 
 ---
 
+## 3. Commandes CLI à orchestrer (Airflow) et fréquences recommandées
+
+Toutes les commandes batch se lancent via `spark-master` (avec `SPARK_MODE=local` si le
+streaming tourne sur le worker, ou en standalone selon la RAM disponible) :
+
+| Job | Commande (`docker compose exec ... spark-master ...`) | Fréquence conseillée | Volet |
+|---|---|---|---|
+| Propagation des suppressions | `bin/job propagate-deletes` | Horaire | 1 |
+| Validation qualité GX batch | `bin/job validate-silver` | Quotidienne | 1 |
+| Réconciliation Bronze/Silver | `bin/job reconcile --json` | Horaire / Quotidienne | 1 |
+| Maintenance Delta (`OPTIMIZE`) | `bin/job optimize` | Quotidienne | 1 |
+| Calcul `gold.post_engagement` | `bin/job gold-engagement` | Horaire ou Quotidienne | 2 |
+| Calcul `gold.ml_features` | `bin/job gold-features` | Quotidienne (après `gold-engagement`) | 2 |
+| Calcul cube `gold.fact_activity` + `cube_activity` | `bin/job gold-cube` | Horaire ou Quotidienne | 2 |
+| Réentraînement MLlib + MLflow | `bin/job ml-train --weight-mode sqrt` | Quotidienne / Hebdomadaire | 2 |
+| Rattrapage scoring `gold.predictions` | `bin/job gold-predict --available-now --clock wall` | Optionnel (si mode continu arrêté) | 2 |
+| Purge RGPD (`VACUUM`) | À implémenter au volet 3 (rétention par couche) | Quotidienne / Hebdomadaire | 3 |
+
+Jobs de streaming continu (lancés par `bin/stream start <job>` ou `AUTOSTART_STREAMS`) :
+- `pipeline` (Bronze + Silver, volet 1) ;
+- `gold-predict` (`bin/job gold-predict --clock wall --trigger "60 seconds"`, volet 2).
+
+---
+
+## 4. Ports et endpoints exposés
+
+| Service | Port hôte | Port interne | Rôle / Endpoint |
+|---|---:|---:|---|
+| `kafka` | `9092` | `29092` | Broker Kafka KRaft |
+| `kafka-ui` | `8080` | `8080` | UI inspection Kafka |
+| `producer` | `9108` | `9108` | Métriques Prometheus `/metrics` (débit, reconnexions, curseur) |
+| `spark-master` | `8081`, `4040-4042` | `7077`, `8081` | Master Spark + UI drivers |
+| `spark-worker` | `8082` | `8082` | UI worker Spark |
+| `spark-thrift` | `10000` | `10000` | **JDBC HiveServer2** (`hive://spark-thrift:10000/gold`) pour Superset |
+| `mlflow` | `5000` | `5000` | **UI + API MLflow** (`/health`, expériences, registre de modèles) |
+
+---
+
+## 5. Ton périmètre (volet 3)
+
+1. **Docker Compose final avec `profiles:`** : ajouter tes services dans la section `VOLET 3`
+   de `docker-compose.yml` en utilisant des profils (`airflow`, `bi`, `monitoring`,
+   `governance`) pour maîtriser la RAM (~8 Go sur portable).
+2. **Orchestration Airflow** :
+   - DAG batch quotidien/horaire chaînant `propagate-deletes` → `validate-silver` →
+     `gold-engagement` → `gold-features` → `gold-cube` → `optimize` (+ DAG de
+     réentraînement `ml-train` et maintenance/rétention `VACUUM`).
+3. **Visualisation BI (Superset)** :
+   - Connexion JDBC à `spark-thrift:10000/gold` ;
+   - Tableaux de bord métier : posts à fort potentiel (`gold.predictions`), performance réelle
+     vs prédite (`gold.predictions` joint à `gold.post_engagement`), volume par heure et langue
+     (`gold.fact_activity`), hashtags montants (`gold.cube_activity`), qualité Silver
+     (`quality.batches`, `quality.rejections`).
+4. **Supervision (Prometheus + Grafana)** :
+   - Scrape du producteur (`producer:9108/metrics`), lag Kafka (exporter Kafka), état des
+     services et alertes temps réel.
+5. **Gouvernance (OpenMetadata)** :
+   - Catalogue des tables `bronze`, `silver` et `gold`, lignage Bronze → Silver → Gold,
+     tags de données personnelles (`PII.Pseudonymized` sur `did`/`uri`, `PII.Text` sur
+     `silver.posts.text`, absence de texte en Gold).
+6. **Sécurité & RGPD** :
+   - Rôles/droits d'accès par couche, politique de rétention par couche Delta + `VACUUM`,
+     procédure d'effacement sur demande (droit à l'effacement propagé jusqu'à Gold si demandé),
+     registre des traitements et mini-AIPD (`docs/volet3/`).
+7. **Démo en direct** : scénario bout-en-bout pour la soutenance (calée au 22/12).
+
+---
+
+## 6. Règles de travail et points d'attention
+
+- **Ne modifie pas** les logiques Silver (volet 1) ni Gold/ML (volet 2) sans besoin documenté.
+- **Versions épinglées**, aucun secret dans Git (`.env` ignoré, `.env.example` à jour).
+- **Données personnelles** : ne jamais commiter `data/`, les archives `.tar.gz` ni la clé HMAC.
+- **Budget RAM** : avec tous les services (Kafka, Spark, Thrift, MLflow + Airflow, Superset,
+  Grafana, OpenMetadata), les `profiles:` Docker Compose sont indispensables pour démarrer
+  uniquement les briques nécessaires selon le scénario de démo.
+- **Docker Desktop sous Windows** : ne jamais faire « Reset to factory defaults » (efface le
+  volume `bluebuzz_lakehouse`). Procédure de dépannage dans `docs/volet1/exploitation.md`.
+- **Travail en branches/commits** : commits clairs sous ton identité Git, sans `Co-Authored-By`,
+  avec vérification réelle de chaque service avant de documenter.
