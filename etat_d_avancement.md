@@ -73,7 +73,7 @@ Great Expectations 1.25.0, **MLflow 2.22.5**, NumPy 2.2.6, pandas 2.3.3.
 
 ## Références du dépôt
 
-- [Passation du volet 2](docs/handoff/PROMPT_VOLET2_RAMZI.md)
-- [Contrat Silver](docs/volet1/contrat_silver.md)
-- [Description et limites du jeu](docs/volet1/jeu_de_donnees.md)
-- [Procédure d’installation et d’import](docs/volet2/installation.md)
+- [Définition du label et règles Gold](docs/volet2/definition_label.md)
+- [Contrat Gold](docs/volet2/contrat_gold.md)
+- [Mesures `post_engagement`](docs/volet2/post_engagement.md) · [Mesures `ml_features`](docs/volet2/ml_features.md) · [Cube & Thrift Server](docs/volet2/cube_activity.md) · [Évaluation MLlib/MLflow](docs/volet2/ml_evaluation.md) · [Scoring streaming](docs/volet2/predictions_streaming.md)
+- [Passation du volet 3 (Siham)](docs/handoff/PROMPT_VOLET3_SIHAM.md)
